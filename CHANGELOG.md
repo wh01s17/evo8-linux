@@ -8,6 +8,8 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ## [Sin publicar]
 
+## [0.6.1] - 2026-12-11
+
 ### Corregido
 
 - El audio del PC saturaba en los audífonos de la EVO. Al encenderse, la
@@ -197,7 +199,8 @@ Primera versión publicada.
 - CI en GitHub Actions: tests en Arch, paquete de Arch con `namcap` y el wheel
   instalado y probado en Ubuntu con Python 3.11 y 3.13.
 
-[Sin publicar]: https://github.com/wh01s17/evo8-linux/compare/v0.6.0...HEAD
+[Sin publicar]: https://github.com/wh01s17/evo8-linux/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/wh01s17/evo8-linux/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/wh01s17/evo8-linux/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/wh01s17/evo8-linux/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/wh01s17/evo8-linux/compare/v0.3.0...v0.4.0
