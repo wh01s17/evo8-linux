@@ -8,6 +8,19 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ## [Sin publicar]
 
+### Corregido
+
+- El audio del PC saturaba en los audífonos de la EVO. Al encenderse, la
+  mezcla interna manda la izquierda y la derecha del PC a ambos lados a 0 dB:
+  el sonido queda mono y lo masterizado fuerte (un video de YouTube) se
+  recorta. Ahora, al conectar la EVO, la restauración apaga esos cruces de
+  los pares del PC (1-2, 3-4, 5-6) aunque no haya nada guardado, y el atajo
+  «Como de fábrica» ya no los vuelve a poner.
+- `evoctl hw mix set`, `hw loopback set` y `hw input` guardan lo que queda en
+  la EVO, como la ventana: antes, al reconectarla volvía la matriz anterior.
+- *Aplicar a la EVO* corta el audio una sola vez (antes, dos: aplicar y
+  volver a leer).
+
 ## [0.6.0] - 2026-11-27
 
 ### Agregado

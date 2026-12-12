@@ -519,19 +519,14 @@ class Backend(QObject):
             return
         self._hw_set(busy=True, message="Aplicando a la EVO…")
 
-        def job():
-            hw.apply(changes, loop, phantom, mute)
-            return hw.read_all()
-
-        self._worker.submit("hw-apply", job)
+        self._worker.submit("hw-apply", lambda: hw.apply(changes, loop, phantom, mute))
 
     def _hw_done(self, result, error, ok_text: str) -> None:
         if error:
             self._hw_set(busy=False, message="Error: " + error)
             return
         read_at = time.strftime("%H:%M:%S")
-        state.save("hw", {"mix": result["mix"], "loopback": result["loopback"], "readAt": read_at,
-                          "phantom": result["phantom"], "mute": result["mute"]})
+        state.save("hw", hw.saved_form(result, read_at))
         self._hw_set(busy=False, mix=result["mix"], loopback=result["loopback"], readAt=read_at,
                      phantom=result["phantom"], mute=result["mute"],
                      pending={}, pendingLoopback=None, pendingPhantom={}, pendingMute={},

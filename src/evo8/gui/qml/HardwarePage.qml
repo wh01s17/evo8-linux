@@ -335,11 +335,16 @@ ScrollView {
                 // edited; nothing reaches the EVO until "Aplicar".
                 Row {
                     spacing: 14
+                    // Inputs 1-4 are mono and go to both sides; the PC pairs
+                    // (rows 4-9) are stereo: left on left, right on right. Their
+                    // cross-feed sums L+R and clips loud playback.
                     function preset(level) {
                         for (var i = 0; i < page.rows.length; i++)
                             for (var o = hpMix.pair * 2; o <= hpMix.pair * 2 + 1; o++) {
                                 var db = level(i)
-                                if (db !== null) mixer.hwSetCell(i, o, db)
+                                if (db === null) continue
+                                var cross = i >= 4 && (i - 4) % 2 !== o % 2
+                                mixer.hwSetCell(i, o, cross ? F.HW_OFF : db)
                             }
                     }
                     Text {

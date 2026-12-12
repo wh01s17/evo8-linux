@@ -7,7 +7,9 @@ import wave
 from pathlib import Path
 from unittest import mock
 
-from evo8 import alsa, calibrate, mix, monitor, pw, state
+import contextlib
+
+from evo8 import alsa, calibrate, hw, mix, monitor, pw, state, usb
 
 PW_LINK_L = """\
 Mezcla:capture_MONO
@@ -174,6 +176,55 @@ class Preamp(unittest.TestCase):
         with mock.patch.object(pw, "run", return_value=AMIXER_PREAMP):
             with self.assertRaises(alsa.AlsaError):
                 alsa.set_preamp(5, 0)
+
+
+class FakeEvo:
+    """A USB session that remembers what was written, fresh from power-on:
+    every mixer cell at 0 dB, factory loop-back, flags off."""
+    def __init__(self):
+        self.mixer = {c: 0 for c in range(hw.MIXER_INPUTS * hw.MIXER_OUTPUTS)}
+        self.route = {4: 10, 5: 11}
+
+    def get_s16(self, unit, selector, channel):
+        return self.mixer[channel]
+
+    def set_s16(self, unit, selector, channel, value):
+        self.mixer[channel] = value
+
+    def get(self, unit, selector, channel, length):
+        if unit == hw.ROUTE_UNIT:
+            return bytes([self.route[channel]])
+        return bytes(length)
+
+    def set(self, unit, selector, channel, data):
+        if unit == hw.ROUTE_UNIT:
+            self.route[channel] = data[0]
+
+
+class HwRestore(unittest.TestCase):
+    def setUp(self):
+        self.evo = FakeEvo()
+        patcher = mock.patch.object(usb, "session", lambda *a, **kw: contextlib.nullcontext(self.evo))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_cross_feed_cells_are_the_opposite_side(self):
+        self.assertEqual(hw.PC_CROSS_FEED[:4], [(4, 1), (4, 3), (5, 0), (5, 2)])
+        self.assertEqual(len(hw.PC_CROSS_FEED), 12)
+
+    def test_nothing_saved_still_splits_the_pc_pairs(self):
+        mix_now = hw.restore({})["mix"]
+        self.assertEqual(mix_now[4], [0.0, -128.0, 0.0, -128.0])     # PC 1: left only
+        self.assertEqual(mix_now[5], [-128.0, 0.0, -128.0, 0.0])     # PC 2: right only
+        self.assertEqual(mix_now[0], [0.0, 0.0, 0.0, 0.0])           # input 1 stays mono
+
+    def test_saved_cross_feed_is_dropped_the_rest_kept(self):
+        saved = [[-128.0, -128.0, 0.0, 0.0]] * 4 + [[0.0, 0.0, 0.0, 0.0]] * 6
+        saved[4] = [-6.0, 0.0, -10.0, 0.0]
+        result = hw.restore({"mix": saved, "loopback": "pc12"})
+        self.assertEqual(result["mix"][0], [-128.0, -128.0, 0.0, 0.0])
+        self.assertEqual(result["mix"][4], [-6.0, -128.0, -10.0, -128.0])
+        self.assertEqual(result["loopback"], "pc12")
 
 
 def synthetic_recording(path: Path, lag_ms: float, hits: bool = True) -> None:

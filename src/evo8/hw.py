@@ -41,6 +41,14 @@ LOOPBACK_SOURCES = {
     "in34": (2, 3),
 }
 
+# The mixer's PC rows are stereo pairs (playback 1-2, 3-4, 5-6) and its
+# outputs pairs too (headphones 1 = outputs 1-2, 2 = outputs 3-4). After power
+# on every cross reads 0 dB, so each side gets left + right at full level: the
+# music turns mono and anything mastered near 0 dBFS clips. These are the
+# (input, output) cells that feed a channel to the opposite side.
+PC_CROSS_FEED = [(row, out) for row in range(4, MIXER_INPUTS) for out in range(MIXER_OUTPUTS)
+                 if (row - 4) % 2 != out % 2]
+
 
 INPUT_UNIT = 58
 INPUT_PHANTOM = 0
@@ -59,10 +67,10 @@ def loopback_get() -> dict:
     return {"source": name, "raw": list(pair)}
 
 
-def loopback_set(source: str) -> None:
+def loopback_set(source: str) -> dict:
     if source not in LOOPBACK_SOURCES:
         raise HwError(f"fuente desconocida: {source} (opciones: {', '.join(LOOPBACK_SOURCES)})")
-    apply([], source)
+    return apply([], source)
 
 
 def _mcn(inp: int, out: int) -> int:
@@ -78,9 +86,9 @@ def mixer_get() -> list[list[float]]:
                 for i in range(MIXER_INPUTS)]
 
 
-def mixer_set(changes: list[tuple[int, int, float]]) -> None:
+def mixer_set(changes: list[tuple[int, int, float]]) -> dict:
     """Apply (input, output, dB) changes, 0-based, in one session."""
-    apply(changes, None)
+    return apply(changes, None)
 
 
 def _flag(s, selector: int, inp: int) -> bool:
@@ -94,11 +102,15 @@ def _set_flag(s, selector: int, inp: int, on: bool) -> None:
 def read_all() -> dict:
     """Everything in one session: {mix, loopback, loopbackRaw, phantom, mute}."""
     with usb.session() as s:
-        matrix = [[s.get_s16(MIXER_UNIT, MIXER_SELECTOR, _mcn(i, o)) / 256 for o in range(MIXER_OUTPUTS)]
-                  for i in range(MIXER_INPUTS)]
-        pair = tuple(s.get(ROUTE_UNIT, ROUTE_SELECTOR, c, 1)[0] for c in LOOPBACK_CHANNELS)
-        phantom = [_flag(s, INPUT_PHANTOM, i) for i in range(INPUTS)]
-        mute = [_flag(s, INPUT_MUTE, i) for i in range(INPUTS)]
+        return _read(s)
+
+
+def _read(s) -> dict:
+    matrix = [[s.get_s16(MIXER_UNIT, MIXER_SELECTOR, _mcn(i, o)) / 256 for o in range(MIXER_OUTPUTS)]
+              for i in range(MIXER_INPUTS)]
+    pair = tuple(s.get(ROUTE_UNIT, ROUTE_SELECTOR, c, 1)[0] for c in LOOPBACK_CHANNELS)
+    phantom = [_flag(s, INPUT_PHANTOM, i) for i in range(INPUTS)]
+    mute = [_flag(s, INPUT_MUTE, i) for i in range(INPUTS)]
     name = next((n for n, p in LOOPBACK_SOURCES.items() if p == pair), None)
     return {"mix": matrix, "loopback": name, "loopbackRaw": list(pair), "phantom": phantom, "mute": mute}
 
@@ -110,10 +122,11 @@ def inputs_get() -> dict:
 
 
 def apply(changes: list[tuple[int, int, float]], loopback: str | None,
-          phantom: dict[int, bool] | None = None, mute: dict[int, bool] | None = None) -> None:
+          phantom: dict[int, bool] | None = None, mute: dict[int, bool] | None = None) -> dict:
     """Mixer changes (input, output, dB; 0-based), an optional loop-back
     source and per-input phantom/mute flags (0-based input -> on), all in one
-    session so the audio drops only once."""
+    session so the audio drops only once. Returns what the EVO then holds, as
+    read_all() does."""
     if loopback is not None and loopback not in LOOPBACK_SOURCES:
         raise HwError(f"fuente desconocida: {loopback}")
     for flags in (phantom or {}, mute or {}):
@@ -130,18 +143,26 @@ def apply(changes: list[tuple[int, int, float]], loopback: str | None,
         if loopback is not None:
             for ch, src in zip(LOOPBACK_CHANNELS, LOOPBACK_SOURCES[loopback]):
                 s.set(ROUTE_UNIT, ROUTE_SELECTOR, ch, bytes([src]))
+        return _read(s)
 
 
-def restore(saved: dict) -> bool:
-    """Put back a saved {mix, loopback} (from state.json "hw") in one session.
-    Phantom power is never restored: sending 48 V to whatever is plugged in
-    now is not safe to assume. Returns whether anything was sent."""
+def restore(saved: dict) -> dict:
+    """Put back a saved {mix, loopback} (from state.json "hw") in one session,
+    with the PC pairs' cross-feed always off (a saved matrix read from a fresh
+    EVO still has it). Phantom power is never restored: sending 48 V to
+    whatever is plugged in now is not safe to assume. Returns what the EVO
+    then holds."""
     matrix = saved.get("mix")
     changes = []
     if isinstance(matrix, list) and len(matrix) == MIXER_INPUTS:
         changes = [(i, o, float(matrix[i][o])) for i in range(MIXER_INPUTS) for o in range(MIXER_OUTPUTS)]
+    cross = set(PC_CROSS_FEED)
+    changes = [c for c in changes if c[:2] not in cross] + [(i, o, MIXER_OFF_DB) for i, o in PC_CROSS_FEED]
     loopback = saved.get("loopback") if saved.get("loopback") in LOOPBACK_SOURCES else None
-    if not changes and loopback is None:
-        return False
-    apply(changes, loopback)
-    return True
+    return apply(changes, loopback)
+
+
+def saved_form(result: dict, read_at: str) -> dict:
+    """What state.json keeps under "hw" for a read_all() result."""
+    return {"mix": result["mix"], "loopback": result["loopback"], "readAt": read_at,
+            "phantom": result["phantom"], "mute": result["mute"]}

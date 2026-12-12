@@ -17,6 +17,14 @@ def _json(value) -> None:
     print(json.dumps(value, separators=(",", ":"), ensure_ascii=False))
 
 
+def _remember_hw(result: dict) -> None:
+    """Save what the EVO holds after a change, as the window does, so the
+    restore at plug-in brings back this and not an older matrix."""
+    import time
+    from . import hw, state
+    state.save("hw", hw.saved_form(result, time.strftime("%H:%M:%S")))
+
+
 def _on_off(word: str) -> bool | None:
     return {"on": True, "off": False, "toggle": None}[word]
 
@@ -168,7 +176,7 @@ def _dispatch(a) -> int:
             except alsa.AlsaError:
                 time.sleep(0.5)
         alsa.restore_preamp()
-        hw.restore(state.load().get("hw") or {})
+        _remember_hw(hw.restore(state.load().get("hw") or {}))
         mix.apply()
     elif a.cmd == "monitor":
         if a.action == "status":
@@ -208,17 +216,17 @@ def _dispatch(a) -> int:
                 _json(hw.inputs_get())
             else:
                 flags = {a.n - 1: a.state == "on"}
-                hw.apply([], None, **{a.action: flags})
+                _remember_hw(hw.apply([], None, **{a.action: flags}))
         elif a.area == "loopback":
             if a.action == "get":
                 _json(hw.loopback_get())
             else:
-                hw.loopback_set(a.source)
+                _remember_hw(hw.loopback_set(a.source))
         elif a.action == "get":
             _json(hw.mixer_get())
         else:
             db = hw.MIXER_OFF_DB if a.db == "off" else float(a.db)
-            hw.mixer_set([(a.input - 1, a.output - 1, db)])
+            _remember_hw(hw.mixer_set([(a.input - 1, a.output - 1, db)]))
     elif a.cmd == "calibrate":
         if a.recording:
             from pathlib import Path
