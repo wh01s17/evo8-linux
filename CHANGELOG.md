@@ -8,6 +8,8 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ## [Sin publicar]
 
+## [0.7.1] - 2026-12-22
+
 ### Corregido
 
 - Los globos de ayuda vuelven a salir al pasar el mouse. En SONIDO DEL PC,
@@ -230,7 +232,8 @@ Primera versión publicada.
 - CI en GitHub Actions: tests en Arch, paquete de Arch con `namcap` y el wheel
   instalado y probado en Ubuntu con Python 3.11 y 3.13.
 
-[Sin publicar]: https://github.com/wh01s17/evo8-linux/compare/v0.7.0...HEAD
+[Sin publicar]: https://github.com/wh01s17/evo8-linux/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/wh01s17/evo8-linux/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/wh01s17/evo8-linux/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/wh01s17/evo8-linux/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/wh01s17/evo8-linux/compare/v0.6.0...v0.6.1
