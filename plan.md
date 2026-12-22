@@ -169,7 +169,8 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   se agrupan 60 ms por clave y el valor sondeado de esa clave se ignora 1,5 s.
 - Volúmenes en la escala de PulseAudio (raw/65536), como pavucontrol.
 - Pestañas: SONIDO DEL PC (`SystemPage.qml`: entradas con PRE, volumen de
-  canal de la fuente `pro-input-0`, medidor y monitor; apps; salida;
+  canal de la fuente `pro-input-0`, S y M (`gui/inputs.py`: silencio = canal a
+  0), ícono (`icons.js`), medidor y monitor; apps; salida;
   perfiles), MICRÓFONO VIRTUAL (`MezclaPage.qml`: interruptor arriba;
   encendido, ganancias 1-2, COMP con OÍR/SINC/Calibrar, `AppShare.qml` para
   mandar apps a Compartido, MEZCLA con su monitor), EVO 8, ACERCA DE.
@@ -345,7 +346,7 @@ EVO8_MIXER_INSTANCE=dev PYTHONPATH=src python3 -m evo8.gui.app   # la ventana de
 - **Publicar una versión**: seguir `PUBLISH.md` (changelog, versión, tag).
   El tag `vX.Y.Z` dispara `.github/workflows/release.yml`: PyPI (trusted
   publishing, entorno `pypi`) y la release de GitHub con la sección de
-  `CHANGELOG.md` (`tools/release_notes.py`). Última publicada: **0.6.2**
+  `CHANGELOG.md` (`tools/release_notes.py`). Última publicada: **0.7.0**
   (2026-12-22, https://pypi.org/project/evo8-linux/).
 - Mientras se trabaja, anotar los cambios visibles en `## [Sin publicar]` de
   `CHANGELOG.md`.
