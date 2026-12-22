@@ -262,6 +262,8 @@ están descritas en [Qué hace](#qué-hace); estos controles valen en todas:
   en el fader.
 - **Solo**: **S** deja sonando esa entrada y calla las demás; otro clic lo
   quita. Con varias en S suenan todas ellas.
+- **Íconos**: un clic en la esquina de una entrada (＋) elige qué hay conectado:
+  micrófono, guitarra, teclado, consola… Se ve en todas las pestañas.
 - **Ayuda**: cada control explica qué hace en un globo al pasar el mouse.
 
 `evo8-mixer --mezcla` y `evo8-mixer --evo` abren directo en esas pestañas. Hay

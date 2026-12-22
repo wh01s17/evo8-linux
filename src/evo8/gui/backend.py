@@ -93,12 +93,15 @@ class Backend(QObject):
         self._model: dict = {
             "gains": None, "delayMs": None, "preamp": None, "monitor": "",
             "inputMonitors": [], "cards": [], "sink": None, "source": None, "mezcla": None,
-            "inputSolo": [], "inputCut": [],
+            "inputSolo": [], "inputCut": [], "inputIcons": [""] * mix.INPUTS,
             "mezclaService": "", "mezclaBusy": False, "mezclaInputs": list(mix.DEFAULT_INPUTS),
             "escucha": None, "streams": [], "message": "",
             "calibrating": False, "notice": "",
         }
         stored = state.load()
+        icons = stored.get("inputIcons")
+        if isinstance(icons, list) and len(icons) == mix.INPUTS:
+            self._model["inputIcons"] = icons
         self._input_mutes = InputMutes(stored.get("inputMutes"))
         self._input_mutes_saved = self._input_mutes.saved_form()
         self._show_input_mutes()
@@ -309,6 +312,15 @@ class Backend(QObject):
     @Slot(int)
     def toggleInputSolo(self, channel: int) -> None:
         self._toggle_input(self._input_mutes.toggle_solo, channel)
+
+    @Slot(int, str)
+    def setInputIcon(self, channel: int, key: str) -> None:
+        """The icon (a key of icons.js, "" for none) that tells what is plugged in."""
+        icons = list(self._model["inputIcons"])
+        icons[channel] = key
+        self._model = dict(self._model, inputIcons=icons)
+        self.modelChanged.emit()
+        self._worker.submit("input-icons", state.save, "inputIcons", icons)
 
     @Slot(int, float)
     def setGain(self, index: int, value: float) -> None:

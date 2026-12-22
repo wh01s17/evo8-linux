@@ -161,6 +161,7 @@ ScrollView {
                             required property int modelData
                             readonly property int g: page.gainIndex(modelData)
                             title: "IN " + modelData
+                            iconInput: modelData - 1
                             subtitle: "a la Mezcla"
                             removeVisible: true
                             removeTip: "Quitar de la Mezcla"

@@ -162,13 +162,18 @@ ScrollView {
                                 id: inCol
                                 anchors.centerIn: parent
                                 spacing: 8
-                                Text {
+                                Row {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: "IN " + (index + 1)
-                                    color: Theme.foreground
-                                    font.family: Theme.font
-                                    font.pixelSize: Theme.body
-                                    font.bold: true
+                                    spacing: 8
+                                    InputIcon { input: index }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "IN " + (index + 1)
+                                        color: Theme.foreground
+                                        font.family: Theme.font
+                                        font.pixelSize: Theme.body
+                                        font.bold: true
+                                    }
                                 }
                                 Repeater {
                                     model: [{ kind: "phantom", label: "48 V" }, { kind: "mute", label: "SILENCIO" }]
@@ -223,10 +228,10 @@ ScrollView {
             // Level and pan each strip had before muting, to bring them back.
             property var beforeMute: ({})
             readonly property var sources: [
-                { title: "IN 1", subtitle: "entrada 1", rows: [0] },
-                { title: "IN 2", subtitle: "entrada 2", rows: [1] },
-                { title: "IN 3", subtitle: "entrada 3", rows: [2] },
-                { title: "IN 4", subtitle: "entrada 4", rows: [3] },
+                { title: "IN 1", subtitle: "", rows: [0] },
+                { title: "IN 2", subtitle: "", rows: [1] },
+                { title: "IN 3", subtitle: "", rows: [2] },
+                { title: "IN 4", subtitle: "", rows: [3] },
                 { title: "PC 1-2", subtitle: "audio del PC", rows: [4, 5] },
                 { title: "PC 3-4", subtitle: "salidas 3-4", rows: [6, 7] },
                 { title: "PC 5-6", subtitle: "loop-back", rows: [8, 9] }
@@ -399,6 +404,7 @@ ScrollView {
                             faderHeight: Math.max(120, strips.available - chromeHeight)
                             title: modelData.title
                             subtitle: modelData.subtitle
+                            iconInput: modelData.rows[0] < 4 ? modelData.rows[0] : -1
                             floor: page.offPosition
                             state: page.hw.mix ? hpMix.stateOf(modelData) : null
                             pending: hpMix.isPending(modelData)

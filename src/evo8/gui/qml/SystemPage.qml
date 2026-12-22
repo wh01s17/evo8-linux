@@ -90,6 +90,7 @@ ScrollView {
                         required property int index
                         readonly property bool hasChannel: !!page.source && index < page.source.volumes.length
                         title: "IN " + (index + 1)
+                        iconInput: index
                         subtitle: "EVO 8"
                         topLabel: "PRE"
                         topTip: "Ganancia del preamp de la EVO"

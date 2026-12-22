@@ -15,6 +15,7 @@ Item {
     property string title: ""
     property string subtitle: ""
     property bool master: false
+    property int iconInput: -1             // interface input (0-based) whose icon it shows
 
     property string topLabel: ""
     property bool topEnabled: true
@@ -113,6 +114,17 @@ Item {
         color: Theme.dim
         tip: strip.removeTip
         onClicked: strip.removeClicked()
+    }
+
+    // In the corner, so it takes no height and the faders stay aligned.
+    InputIcon {
+        z: 1
+        visible: strip.iconInput >= 0
+        input: Math.max(0, strip.iconInput)
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.topMargin: 8
+        anchors.leftMargin: 7
     }
 
     Rectangle {

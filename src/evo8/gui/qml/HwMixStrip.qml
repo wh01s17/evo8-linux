@@ -9,6 +9,7 @@ Item {
     id: strip
     property string title: ""
     property string subtitle: ""
+    property int iconInput: -1             // interface input (0-based) whose icon it shows
     property var state: null          // {level, pan, muted} or null when unknown
     property bool pending: false
     property real floor: -61
@@ -38,6 +39,18 @@ Item {
     width: Theme.stripWidth
     height: col.implicitHeight + 16
     opacity: known ? 1 : 0.5
+
+    // In the corner, so it takes no height and the faders stay aligned.
+    InputIcon {
+        z: 1
+        visible: strip.iconInput >= 0
+        input: Math.max(0, strip.iconInput)
+        size: 15
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.topMargin: 4
+        anchors.leftMargin: 6
+    }
 
     Rectangle {
         anchors.fill: parent

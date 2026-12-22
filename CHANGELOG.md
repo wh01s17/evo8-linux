@@ -14,6 +14,9 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
   S deja sonando esa entrada y calla las demás; se pueden dejar varias en
   solo. Al quitarlo vuelven las que calló el solo, no las que ya estaban
   silenciadas a mano.
+- Un ícono por entrada (micrófono, guitarra, teclado, consola…) para
+  reconocerlas de un vistazo. Se elige con un clic en la esquina de la tira y
+  se ve en las tres pestañas.
 
 ### Cambiado
 
