@@ -48,8 +48,8 @@ Pestaña **SONIDO DEL PC**. Un mezclador para el audio del sistema, con una
 tira por canal. No necesita el micrófono virtual: funciona aunque esté
 apagado.
 
-- **Entradas de la EVO**: preamp en dB, volumen en el sistema, medidor y
-  monitor (escuchar la entrada por la salida seleccionada, con latencia baja).
+- **Entradas de la EVO**: preamp en dB, volumen y silencio en el sistema,
+  medidor y monitor (escuchar la entrada por la salida seleccionada, con latencia baja).
   El volumen vale para todo lo que graba de la EVO: el micrófono virtual, el
   monitor y cualquier app.
 - **Apps**: volumen, silencio y si suenan por la salida o por Compartido.

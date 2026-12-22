@@ -8,6 +8,12 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ## [Sin publicar]
 
+### Corregido
+
+- Cada entrada de SONIDO DEL PC tiene su propio botón de silencio. Antes solo
+  lo mostraba IN 1, y ese botón (o el clic derecho en cualquier fader)
+  silenciaba las cuatro a la vez.
+
 ## [0.6.1] - 2026-12-11
 
 ### Corregido

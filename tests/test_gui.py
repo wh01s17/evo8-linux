@@ -63,6 +63,25 @@ class Snapshot(unittest.TestCase):
         self.assertEqual(snapshot.raw(-1), "0")
 
 
+class InputMute(unittest.TestCase):
+    def test_mutes_only_that_input_and_brings_its_level_back(self):
+        before = {}
+        vols, muted = snapshot.toggle_input_mute([1.0, 0.7, 1.0, 1.0], False, 1, before)
+        self.assertEqual((vols, muted), ([1.0, 0.0, 1.0, 1.0], False))
+        vols, muted = snapshot.toggle_input_mute(vols, False, 1, before)
+        self.assertEqual((vols, muted), ([1.0, 0.7, 1.0, 1.0], False))
+        self.assertEqual(before, {})
+
+    def test_unknown_level_comes_back_at_standard(self):
+        self.assertEqual(snapshot.toggle_input_mute([0.0, 1.0], False, 0, {}), ([1.0, 1.0], False))
+
+    def test_whole_source_muted_activates_only_that_input(self):
+        before = {}
+        vols, muted = snapshot.toggle_input_mute([1.0, 0.7, 0.4, 0.0, 0.9, 0.9], True, 1, before)
+        self.assertEqual((vols, muted), ([0.0, 0.7, 0.0, 0.0, 0.9, 0.9], False))    # loop-back untouched
+        self.assertEqual(before, {0: 1.0, 2: 0.4})
+
+
 class ClipLights(unittest.TestCase):
     def test_lit_while_clipping_then_out_by_itself(self):
         until, lit = clip_lights({}, {"mezcla": [0.5]}, now=10)

@@ -109,10 +109,10 @@ ScrollView {
                         valueText: hasChannel ? F.percent(value) : "—"
                         meterLeft: hasChannel ? F.meterLevel(page.peak("entradas", index)) : -1
                         clipped: page.clip("entradas", index)
-                        muted: !!page.source && page.source.mute
-                        // The system mutes the whole source, like the output: one button.
-                        showMute: index === 0 && !!page.source
-                        onMuteToggled: mixer.toggleSourceMute()
+                        // Muted = its channel at 0, or the whole source muted by the system.
+                        muted: hasChannel && (page.source.mute || page.source.volumes[index] === 0)
+                        showMute: hasChannel
+                        onMuteToggled: mixer.toggleSourceChannelMute(index)
                         monitorVisible: index < page.m.inputMonitors.length
                         monitorChecked: page.monitorOn || !!page.m.inputMonitors[index]
                         monitorEnabled: !page.monitorOn

@@ -111,6 +111,7 @@ class Backend(QObject):
         self.refreshAbout()
         self._hold: dict[str, float] = {}
         self._before_mute: dict[int, float] = {}
+        self._before_source_mute: dict[int, float] = {}
         self._writes: dict[str, tuple] = {}
         self._inflight: set[str] = set()
         self._tick = 0
@@ -269,15 +270,25 @@ class Backend(QObject):
             return
         vols = list(src["volumes"])
         vols[channel] = value
+        if value > 0:
+            self._before_source_mute.pop(channel, None)
         self._local("source", dict(src, volumes=vols))
         self._queue("source", pw.run, "pactl", "set-source-volume", src["name"], *map(snapshot.raw, vols))
 
-    @Slot()
-    def toggleSourceMute(self) -> None:
+    @Slot(int)
+    def toggleSourceChannelMute(self, channel: int) -> None:
+        """Mute one input (its channel to 0) and bring back the level it had.
+        The system only has one mute for the whole source: if something set
+        it, activating an input lifts it and leaves the others at 0."""
         src = self._model["source"]
-        if src:
-            self._local("source", dict(src, mute=not src["mute"]))
-            self._queue("source-mute", pw.run, "pactl", "set-source-mute", src["name"], "toggle")
+        if not src or not 0 <= channel < len(src["volumes"]):
+            return
+        vols, muted = snapshot.toggle_input_mute(
+            src["volumes"], src["mute"], channel, self._before_source_mute)
+        self._local("source", dict(src, volumes=vols, mute=muted))
+        self._queue("source", pw.run, "pactl", "set-source-volume", src["name"], *map(snapshot.raw, vols))
+        if src["mute"]:         # after the volumes, so the others never sound
+            self._queue("source-mute", pw.run, "pactl", "set-source-mute", src["name"], "0")
 
     @Slot(int, float)
     def setGain(self, index: int, value: float) -> None:
