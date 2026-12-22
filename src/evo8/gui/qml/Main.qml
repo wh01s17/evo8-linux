@@ -127,7 +127,8 @@ ApplicationWindow {
         // visible tells every one of a page's ~2000 items, and each Row or
         // Column of fader/meter cells lays itself out again per child
         // (~0.4 s on the console). A page at opacity 0 is skipped by the
-        // renderer, and a disabled one gets no input.
+        // renderer, and a disabled one gets no input; but it still stops hover
+        // from reaching the pages below, so the current one goes on top.
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -136,24 +137,28 @@ ApplicationWindow {
                 anchors.fill: parent
                 opacity: window.page === 0 ? 1 : 0
                 enabled: window.page === 0
+                z: enabled ? 1 : 0
             }
 
             MezclaPage {
                 anchors.fill: parent
                 opacity: window.page === 1 ? 1 : 0
                 enabled: window.page === 1
+                z: enabled ? 1 : 0
             }
 
             HardwarePage {
                 anchors.fill: parent
                 opacity: window.page === 2 ? 1 : 0
                 enabled: window.page === 2
+                z: enabled ? 1 : 0
             }
 
             AboutPage {
                 anchors.fill: parent
                 opacity: window.page === 3 ? 1 : 0
                 enabled: window.page === 3
+                z: enabled ? 1 : 0
             }
         }
     }

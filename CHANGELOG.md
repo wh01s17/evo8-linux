@@ -8,6 +8,12 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ## [Sin publicar]
 
+### Corregido
+
+- Los globos de ayuda vuelven a salir al pasar el mouse. En SONIDO DEL PC,
+  MICRÓFONO VIRTUAL y EVO 8 solo aparecían después de un clic: las pestañas
+  ocultas quedaban encima y tapaban el mouse.
+
 ## [0.7.0] - 2026-12-22
 
 ### Agregado
