@@ -101,22 +101,3 @@ def build(sinks: list[dict], sources: list[dict], inputs: list[dict], default_si
 
 def raw(volume: float) -> str:
     return str(max(0, round(volume * NORM)))
-
-
-def toggle_input_mute(volumes: list[float], source_muted: bool, channel: int,
-                      before: dict[int, float]) -> tuple[list[float], bool]:
-    """(volumes, source mute) after toggling one input's mute. `before` keeps
-    the level of each muted channel and is updated in place. Channels past the
-    inputs (the loop-back) have no strip to bring them back: left alone."""
-    vols = list(volumes)
-    if source_muted:
-        silence = [c for c in range(min(mix.INPUTS, len(vols))) if c != channel]
-    else:
-        silence = [channel] if vols[channel] > 0 else []
-    for c in silence:
-        if vols[c] > 0:
-            before[c] = vols[c]
-            vols[c] = 0.0
-    if channel not in silence and vols[channel] <= 0:
-        vols[channel] = before.pop(channel, 1.0)
-    return vols, False

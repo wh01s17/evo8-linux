@@ -1,7 +1,9 @@
+import json
 import unittest
 
 from evo8 import profiles
 from evo8.gui import snapshot
+from evo8.gui.inputs import InputMutes
 from evo8.gui.meters import CLIP_HOLD_S, CLIP_PEAK, clip_lights
 
 
@@ -63,23 +65,64 @@ class Snapshot(unittest.TestCase):
         self.assertEqual(snapshot.raw(-1), "0")
 
 
-class InputMute(unittest.TestCase):
-    def test_mutes_only_that_input_and_brings_its_level_back(self):
-        before = {}
-        vols, muted = snapshot.toggle_input_mute([1.0, 0.7, 1.0, 1.0], False, 1, before)
-        self.assertEqual((vols, muted), ([1.0, 0.0, 1.0, 1.0], False))
-        vols, muted = snapshot.toggle_input_mute(vols, False, 1, before)
-        self.assertEqual((vols, muted), ([1.0, 0.7, 1.0, 1.0], False))
-        self.assertEqual(before, {})
+class InputMuteSolo(unittest.TestCase):
+    def test_mute_only_that_input_and_back(self):
+        m = InputMutes()
+        vols = m.toggle_mute([1.0, 0.7, 1.0, 1.0], False, 1)
+        self.assertEqual(vols, [1.0, 0.0, 1.0, 1.0])
+        self.assertEqual(m.toggle_mute(vols, False, 1), [1.0, 0.7, 1.0, 1.0])
 
     def test_unknown_level_comes_back_at_standard(self):
-        self.assertEqual(snapshot.toggle_input_mute([0.0, 1.0], False, 0, {}), ([1.0, 1.0], False))
+        self.assertEqual(InputMutes().toggle_mute([0.0, 1.0], False, 0), [1.0, 1.0])
 
-    def test_whole_source_muted_activates_only_that_input(self):
-        before = {}
-        vols, muted = snapshot.toggle_input_mute([1.0, 0.7, 0.4, 0.0, 0.9, 0.9], True, 1, before)
-        self.assertEqual((vols, muted), ([0.0, 0.7, 0.0, 0.0, 0.9, 0.9], False))    # loop-back untouched
-        self.assertEqual(before, {0: 1.0, 2: 0.4})
+    def test_solo_and_back_keeps_manual_mutes_and_the_loopback(self):
+        m = InputMutes()
+        vols = m.toggle_mute([0.9, 0.7, 0.4, 0.5, 0.8, 0.8], False, 3)
+        vols = m.toggle_solo(vols, False, 1)
+        self.assertEqual(vols, [0.0, 0.7, 0.0, 0.0, 0.8, 0.8])
+        self.assertEqual((m.solo, m.cut), ({1}, {0, 2}))
+        self.assertEqual(m.toggle_solo(vols, False, 1), [0.9, 0.7, 0.4, 0.0, 0.8, 0.8])
+        self.assertEqual((m.solo, m.cut), (set(), set()))
+
+    def test_several_solos(self):
+        m = InputMutes()
+        vols = m.toggle_solo([0.9, 0.7, 0.4, 0.5], False, 1)
+        vols = m.toggle_solo(vols, False, 0)
+        self.assertEqual(vols, [0.9, 0.7, 0.0, 0.0])
+        vols = m.toggle_solo(vols, False, 1)
+        self.assertEqual(vols, [0.9, 0.0, 0.0, 0.0])
+        self.assertEqual(m.toggle_solo(vols, False, 0), [0.9, 0.7, 0.4, 0.5])
+
+    def test_solo_of_a_muted_input_makes_it_sound(self):
+        m = InputMutes()
+        vols = m.toggle_mute([0.9, 0.7], False, 1)
+        self.assertEqual(m.toggle_solo(vols, False, 1), [0.0, 0.7])
+
+    def test_mute_during_a_solo_only_changes_what_comes_back(self):
+        m = InputMutes()
+        vols = m.toggle_solo([0.9, 0.7, 0.4], False, 1)
+        self.assertEqual(m.toggle_mute(vols, False, 0), vols)
+        self.assertEqual(m.toggle_solo(vols, False, 1), [0.0, 0.7, 0.4])
+
+    def test_whole_source_muted_brings_back_only_that_input(self):
+        for name in ("toggle_mute", "toggle_solo"):
+            m = InputMutes()
+            vols = getattr(m, name)([1.0, 0.7, 0.4, 0.0, 0.9, 0.9], True, 1)
+            self.assertEqual(vols, [0.0, 0.7, 0.0, 0.0, 0.9, 0.9])
+            self.assertEqual(m.cut, set())      # ending the solo must not open the others
+
+    def test_a_fader_raised_during_a_solo_joins_it(self):
+        m = InputMutes()
+        m.toggle_solo([0.9, 0.7, 0.4], False, 1)
+        m.settle([0.3, 0.7, 0.0])
+        self.assertEqual((m.solo, m.cut), ({0, 1}, {2}))
+
+    def test_survives_closing_the_window(self):
+        m = InputMutes()
+        vols = m.toggle_solo([0.9, 0.7, 0.4], False, 1)
+        again = InputMutes(json.loads(json.dumps(m.saved_form())))
+        again.settle(vols)
+        self.assertEqual(again.toggle_solo(vols, False, 1), [0.9, 0.7, 0.4])
 
 
 class ClipLights(unittest.TestCase):

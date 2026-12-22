@@ -2,6 +2,7 @@ singleton Theme 1.0 Theme.qml
 PixelSlider 1.0 PixelSlider.qml
 Toggle 1.0 Toggle.qml
 GlyphButton 1.0 GlyphButton.qml
+LetterButton 1.0 LetterButton.qml
 VMeter 1.0 VMeter.qml
 Strip 1.0 Strip.qml
 StripGroup 1.0 StripGroup.qml

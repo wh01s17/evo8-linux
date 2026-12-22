@@ -110,9 +110,13 @@ ScrollView {
                         meterLeft: hasChannel ? F.meterLevel(page.peak("entradas", index)) : -1
                         clipped: page.clip("entradas", index)
                         // Muted = its channel at 0, or the whole source muted by the system.
-                        muted: hasChannel && (page.source.mute || page.source.volumes[index] === 0)
+                        muted: hasChannel && (page.source.mute || (page.source.volumes[index] === 0 && !soloCut))
                         showMute: hasChannel
-                        onMuteToggled: mixer.toggleSourceChannelMute(index)
+                        soloVisible: true
+                        soloOn: page.m.inputSolo.indexOf(index) >= 0
+                        soloCut: page.m.inputCut.indexOf(index) >= 0
+                        onMuteToggled: mixer.toggleInputMute(index)
+                        onSoloToggled: mixer.toggleInputSolo(index)
                         monitorVisible: index < page.m.inputMonitors.length
                         monitorChecked: page.monitorOn || !!page.m.inputMonitors[index]
                         monitorEnabled: !page.monitorOn

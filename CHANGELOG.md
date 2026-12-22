@@ -8,6 +8,18 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ## [Sin publicar]
 
+### Agregado
+
+- Botones **S** (solo) y **M** (silencio) en cada entrada de SONIDO DEL PC.
+  S deja sonando esa entrada y calla las demás; se pueden dejar varias en
+  solo. Al quitarlo vuelven las que calló el solo, no las que ya estaban
+  silenciadas a mano.
+
+### Cambiado
+
+- El volumen al que vuelve una entrada silenciada se recuerda aunque cierres
+  la ventana; antes volvía al 100 %.
+
 ## [0.6.2] - 2026-12-22
 
 ### Corregido

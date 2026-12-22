@@ -25,6 +25,7 @@ from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
 from .. import about, alsa, calibrate, hw, mix, monitor, profiles, pw, state
 from . import snapshot
+from .inputs import InputMutes
 from .meters import Meters, clip_lights
 
 HOLD_S = 1.5
@@ -92,11 +93,16 @@ class Backend(QObject):
         self._model: dict = {
             "gains": None, "delayMs": None, "preamp": None, "monitor": "",
             "inputMonitors": [], "cards": [], "sink": None, "source": None, "mezcla": None,
+            "inputSolo": [], "inputCut": [],
             "mezclaService": "", "mezclaBusy": False, "mezclaInputs": list(mix.DEFAULT_INPUTS),
             "escucha": None, "streams": [], "message": "",
             "calibrating": False, "notice": "",
         }
-        saved = state.load().get("hw") or {}
+        stored = state.load()
+        self._input_mutes = InputMutes(stored.get("inputMutes"))
+        self._input_mutes_saved = self._input_mutes.saved_form()
+        self._show_input_mutes()
+        saved = stored.get("hw") or {}
         self._hw: dict = {
             "mix": saved.get("mix"), "loopback": saved.get("loopback"),
             "readAt": saved.get("readAt"), "pending": {}, "pendingLoopback": None,
@@ -111,7 +117,6 @@ class Backend(QObject):
         self.refreshAbout()
         self._hold: dict[str, float] = {}
         self._before_mute: dict[int, float] = {}
-        self._before_source_mute: dict[int, float] = {}
         self._writes: dict[str, tuple] = {}
         self._inflight: set[str] = set()
         self._tick = 0
@@ -200,6 +205,9 @@ class Backend(QObject):
             if self._model.get(k) != v:
                 self._model[k] = v
                 changed = True
+                if k == "source" and v:
+                    self._input_mutes.settle(v["volumes"])
+                    self._show_input_mutes()
         if changed:
             self._model = dict(self._model)
             self.modelChanged.emit()
@@ -270,25 +278,37 @@ class Backend(QObject):
             return
         vols = list(src["volumes"])
         vols[channel] = value
-        if value > 0:
-            self._before_source_mute.pop(channel, None)
-        self._local("source", dict(src, volumes=vols))
+        self._input_mutes.settle(vols)
+        self._set_source(src, vols)
+
+    def _show_input_mutes(self) -> None:
+        """Mute/solo state into the model, and to disk when it changed: the
+        volumes outlive the window, so what they go back to must too."""
+        form = self._input_mutes.saved_form()
+        self._model = dict(self._model, inputSolo=form["solo"], inputCut=form["cut"])
+        if form != self._input_mutes_saved:
+            self._input_mutes_saved = form
+            self._worker.submit("input-mutes", state.save, "inputMutes", form)
+
+    def _set_source(self, src: dict, vols: list[float], unmute: bool = False) -> None:
+        self._show_input_mutes()
+        self._local("source", dict(src, volumes=vols, mute=src["mute"] and not unmute))
         self._queue("source", pw.run, "pactl", "set-source-volume", src["name"], *map(snapshot.raw, vols))
+        if src["mute"] and unmute:      # after the volumes, so the others never sound
+            self._queue("source-mute", pw.run, "pactl", "set-source-mute", src["name"], "0")
+
+    def _toggle_input(self, toggle, channel: int) -> None:
+        src = self._model["source"]
+        if src and 0 <= channel < min(mix.INPUTS, len(src["volumes"])):
+            self._set_source(src, toggle(src["volumes"], src["mute"], channel), unmute=True)
 
     @Slot(int)
-    def toggleSourceChannelMute(self, channel: int) -> None:
-        """Mute one input (its channel to 0) and bring back the level it had.
-        The system only has one mute for the whole source: if something set
-        it, activating an input lifts it and leaves the others at 0."""
-        src = self._model["source"]
-        if not src or not 0 <= channel < len(src["volumes"]):
-            return
-        vols, muted = snapshot.toggle_input_mute(
-            src["volumes"], src["mute"], channel, self._before_source_mute)
-        self._local("source", dict(src, volumes=vols, mute=muted))
-        self._queue("source", pw.run, "pactl", "set-source-volume", src["name"], *map(snapshot.raw, vols))
-        if src["mute"]:         # after the volumes, so the others never sound
-            self._queue("source-mute", pw.run, "pactl", "set-source-mute", src["name"], "0")
+    def toggleInputMute(self, channel: int) -> None:
+        self._toggle_input(self._input_mutes.toggle_mute, channel)
+
+    @Slot(int)
+    def toggleInputSolo(self, channel: int) -> None:
+        self._toggle_input(self._input_mutes.toggle_solo, channel)
 
     @Slot(int, float)
     def setGain(self, index: int, value: float) -> None:

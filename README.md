@@ -48,8 +48,8 @@ Pestaña **SONIDO DEL PC**. Un mezclador para el audio del sistema, con una
 tira por canal. No necesita el micrófono virtual: funciona aunque esté
 apagado.
 
-- **Entradas de la EVO**: preamp en dB, volumen y silencio en el sistema,
-  medidor y monitor (escuchar la entrada por la salida seleccionada, con latencia baja).
+- **Entradas de la EVO**: preamp en dB, volumen, solo (S) y silencio (M) en el
+  sistema, medidor y monitor (escuchar la entrada por la salida seleccionada, con latencia baja).
   El volumen vale para todo lo que graba de la EVO: el micrófono virtual, el
   monitor y cualquier app.
 - **Apps**: volumen, silencio y si suenan por la salida o por Compartido.
@@ -258,7 +258,10 @@ están descritas en [Qué hace](#qué-hace); estos controles valen en todas:
 - **Escribir el valor**: un clic en los dB del PRE permite escribirlos. Se
   ajustan al rango del preamp (−8 a +50 dB) en pasos de 0,5 dB. Enter o un
   clic afuera aplican; Esc cancela.
-- **Silenciar**: el ícono del parlante, o clic derecho en el fader.
+- **Silenciar**: el ícono del parlante (**M** en las entradas), o clic derecho
+  en el fader.
+- **Solo**: **S** deja sonando esa entrada y calla las demás; otro clic lo
+  quita. Con varias en S suenan todas ellas.
 - **Ayuda**: cada control explica qué hace en un globo al pasar el mouse.
 
 `evo8-mixer --mezcla` y `evo8-mixer --evo` abren directo en esas pestañas. Hay

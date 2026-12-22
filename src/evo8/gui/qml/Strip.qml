@@ -5,7 +5,7 @@ import "format.js" as F
 // One channel strip, top to bottom:
 //   title / subtitle
 //   optional top control (PRE gain, Compartido listening level) + its reset
-//   share + mute buttons
+//   share + mute buttons (or S and M, solo and mute, when it can be soloed)
 //   meter(s) beside an upright fader with its standard position marked
 //   value + reset
 //   optional bottom control (Compartido's sync delay) + reset
@@ -42,6 +42,9 @@ Item {
     property bool clipped: false           // a meter is clipping (or just did)
     property bool muted: false
     property bool showMute: true
+    property bool soloVisible: false       // S and M instead of the speaker
+    property bool soloOn: false
+    property bool soloCut: false           // silent because another channel is soloed
     property bool shareVisible: false
     property bool sharedOn: false
     property bool removeVisible: false     // a ✕ in the top-right corner (take the channel out)
@@ -72,6 +75,7 @@ Item {
     signal topMoved(real value)
     signal bottomMoved(real value)
     signal muteToggled()
+    signal soloToggled()
     signal shareToggled()
     signal monitorToggled()
 
@@ -326,8 +330,26 @@ Item {
                     tip: strip.sharedOn ? "En Compartido (entra a la Mezcla)" : "Enviar a Compartido"
                     onClicked: strip.shareToggled()
                 }
+                LetterButton {
+                    visible: strip.showMute && strip.soloVisible
+                    letter: "S"
+                    on: strip.soloOn
+                    onColor: Theme.warn
+                    active: strip.faderEnabled
+                    tip: strip.soloOn ? "Quitar el solo" : "Solo: dejar sonando esta entrada y callar las demás"
+                    onClicked: strip.soloToggled()
+                }
+                LetterButton {
+                    visible: strip.showMute && strip.soloVisible
+                    letter: "M"
+                    on: strip.muted
+                    onColor: Theme.urgent
+                    active: strip.faderEnabled
+                    tip: strip.muted ? "Activar esta entrada" : "Silenciar solo esta entrada"
+                    onClicked: strip.muteToggled()
+                }
                 GlyphButton {
-                    visible: strip.showMute
+                    visible: strip.showMute && !strip.soloVisible
                     text: strip.muted ? "󰝟" : "󰕾"
                     font.pixelSize: Theme.title
                     color: strip.muted ? Theme.urgent : Theme.foreground
@@ -399,7 +421,7 @@ Item {
                 Item {
                     width: 30
                     height: parent.height
-                    opacity: strip.faderEnabled ? (strip.muted ? 0.5 : 1) : 0.25
+                    opacity: strip.faderEnabled ? (strip.muted || strip.soloCut ? 0.5 : 1) : 0.25
 
                     // Standard position mark.
                     Rectangle {
@@ -435,8 +457,8 @@ Item {
                 id: valueText
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.horizontalCenterOffset: strip.hasStandard ? -8 : 0
-                text: strip.muted ? "silencio" : strip.valueText
-                color: strip.muted ? Theme.urgent : Theme.foreground
+                text: strip.muted || strip.soloCut ? "silencio" : strip.valueText
+                color: strip.muted ? Theme.urgent : strip.soloCut ? Theme.dim : Theme.foreground
                 font.family: Theme.font
                 font.pixelSize: Theme.caption
                 font.bold: true
