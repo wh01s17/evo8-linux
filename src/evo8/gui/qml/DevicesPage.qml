@@ -105,7 +105,7 @@ ScrollView {
         Note {
             width: parent.width
             text: page.reaper.open
-                ? "En cada pista, elige como entrada mono el número que aparece aquí."
+                ? "En cada pista, elige como entrada mono el número que aparece aquí. Guíate por el número: REAPER puede mostrar ahí el nombre de otro micrófono."
                 : "Los micrófonos elegidos se conectan solos si esta ventana está abierta."
         }
 

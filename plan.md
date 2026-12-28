@@ -226,9 +226,10 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   nunca toca otros enlaces ni comparte una entrada.
 - Los enlaces viven en PipeWire; `sync_reaper` repone los que falten en el
   sondeo de 3 s de la ventana. Los elegidos van en `state.json` (`reaperMics`).
-- Probado con un cliente JACK falso llamado REAPER (8 y 2 entradas, con y sin
-  autoconexión). **Falta confirmarlo con REAPER de verdad**: el nombre de sus
-  puertos (`REAPER:inN`) sale de su binario y de su comportamiento conocido.
+- Confirmado con REAPER 7.86 (puertos `REAPER:inN`): con 8 entradas toma la
+  webcam en la 7-8 y el K690 elegido la reemplaza en la 7. El menú de entradas
+  de REAPER nombra cada una por el puerto que tomó al abrir y puede quedar con el
+  de la webcam: por eso la pestaña dice que hay que guiarse por el número.
 
 ### 3.4 Control del hardware por USB (usb.py, hw.py)
 

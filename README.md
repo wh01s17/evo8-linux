@@ -129,7 +129,9 @@ la tarjeta integrada, la pantalla, el Bluetooth.
   Bluetooth, porque eso le baja la calidad al audífono.
 - **Grabar en REAPER**: graba un micrófono USB a la vez que las entradas de la
   EVO, cada uno en su pista. El interruptor le da su propia entrada en REAPER y
-  muestra el número que hay que elegir en la pista. En REAPER se configura una
+  muestra el número que hay que elegir en la pista. Guíate por ese número:
+  REAPER puede mostrar ahí el nombre de otro micrófono (el que tomó al abrir).
+  En REAPER se configura una
   sola vez: *Preferences → Audio → Device*, **JACK** y 8 entradas (necesita
   `pipewire-jack`). Los micrófonos elegidos se vuelven a conectar solos cada vez
   que abres REAPER con esta ventana abierta, o con `evoctl devices connect`.
