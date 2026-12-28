@@ -59,6 +59,39 @@ class MixerWindow(unittest.TestCase):
             raise SystemExit(app.exec())
             """)
 
+    def test_apps_and_calls_fits_across_the_window(self):
+        # Every strip shares the width, whatever plays: no sideways scroll. The
+        # apps that do not fit take more rows, inside the window's height.
+        self.run_window("""
+            from PySide6.QtTest import QTest
+
+            def items(item):
+                yield item
+                for child in item.childItems():
+                    yield from items(child)
+
+            page = next(i for i in items(window.contentItem())
+                        if i.metaObject().className().startswith("SystemPage"))
+            profile = {"name": "pro-audio", "label": "Pro Audio", "hint": ""}
+            card = {"name": "c", "label": "EVO8", "active": "pro-audio", "warning": "", "profiles": [profile]}
+            sink = {"name": "alsa_output.usb-Audient_EVO8", "label": "EVO8", "volumes": [1.0] * 6,
+                    "mute": False, "isPro": True}
+            def app_(i):
+                return {"index": i, "nodeId": i, "label": "Firefox", "volume": 1.0, "mute": False, "shared": False}
+            wrong = []
+            for cards in ([], [card]):
+                for apps, widths in ((3, (1000,)), (8, (1000, 1640)), (10, (1640,))):
+                    mixer._update({"streams": [app_(i) for i in range(apps)], "cards": cards, "sink": sink})
+                    for width in widths:
+                        window.resize(width, 700)
+                        QTest.qWait(30)
+                        need, room = page.property("contentWidth"), page.property("availableWidth")
+                        tall, high = page.property("contentHeight"), page.property("availableHeight")
+                        if need > room + 0.5 or (width == 1640 and tall > high + 0.5):
+                            wrong.append((apps, len(cards), width, need, room, tall, high))
+            assert not wrong, wrong
+            """)
+
     def test_hover_reaches_the_current_tab(self):
         # The other tabs are stacked in the same place, only transparent: one
         # above the current tab swallows hover, and no tooltip shows.

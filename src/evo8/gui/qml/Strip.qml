@@ -213,6 +213,8 @@ Item {
                 // Room for the ✕, and the same on the left to stay centred.
                 width: parent.width - (strip.removeVisible ? 36 : 0)
                 anchors.horizontalCenter: parent.horizontalCenter
+                // A narrow strip's title would touch the input icon beside it.
+                anchors.horizontalCenterOffset: strip.iconInput >= 0 && strip.width < Theme.stripWidth ? 6 : 0
                 horizontalAlignment: Text.AlignHCenter
                 text: strip.title
                 color: Theme.foreground
