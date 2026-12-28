@@ -2,7 +2,7 @@ import QtQuick
 import "."
 
 // The apps playing now, each with a switch: on sends it to Compartido, so it
-// is heard and also goes into the Mezcla. Their volume lives in SONIDO DEL PC.
+// is heard and also goes into the Mezcla. Their volume lives in APPS Y LLAMADAS.
 Item {
     id: root
     property var streams: []

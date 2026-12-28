@@ -79,7 +79,7 @@ def plan() -> list[Item]:
     items: list[Item] = []
     for rel, label in (("pipewire/evo8-mezcla.conf", "Micrófono virtual: config de la Mezcla"),
                        ("pipewire/pipewire-pulse.conf.d/20-bloquear-volumen-micro.conf",
-                        "Sonido del PC: volumen fijo del micrófono en el navegador")):
+                        "Apps y llamadas: volumen fijo del micrófono en el navegador")):
         dest = cfg / rel
         item = Item(label, dest, _text(rel))
         # A drop-in in ~/.config shadows the system one with the same name:

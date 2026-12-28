@@ -85,8 +85,8 @@ ScrollView {
 
             // ---- inputs ----
             StripGroup {
-                title: "LLEGA AL PC"
-                tip: "Qué tan fuerte llega cada entrada al PC: llamadas, grabaciones y la Mezcla. El preamp está en ENTRADAS Y SALIDAS"
+                title: "TUS ENTRADAS EN LLAMADAS Y GRABACIONES"
+                tip: "Qué tan fuerte reciben tus entradas los programas (Discord, OBS, la Mezcla). El preamp está en ENTRADAS Y SALIDAS"
                 Repeater {
                     id: inputs
                     model: page.nInputs
@@ -98,7 +98,7 @@ ScrollView {
                         title: "IN " + (index + 1)
                         iconInput: index
                         compact: true
-                        faderTip: "Qué tan fuerte llega la entrada " + (index + 1) + " al PC: llamadas, grabaciones, la Mezcla y el monitor"
+                        faderTip: "Qué tan fuerte reciben los programas la entrada " + (index + 1) + ": llamadas, grabaciones, la Mezcla y el monitor"
                         faderEnabled: hasChannel
                         maximum: 1.5
                         standard: page.standardVolume
@@ -132,7 +132,7 @@ ScrollView {
             // ---- apps ----
             StripGroup {
                 visible: page.nApps > 0
-                title: "SUENA EN EL PC"
+                title: "APPS"
                 Repeater {
                     model: page.m.streams
                     Strip {
@@ -158,19 +158,19 @@ ScrollView {
 
             // ---- selected output ----
             StripGroup {
-                title: "TODO EL PC"
-                tip: "Todo lo que suena en el PC. El volumen de los audífonos está en ENTRADAS Y SALIDAS"
+                title: "TODAS LAS APPS"
+                tip: "El volumen de todas las apps juntas. El volumen de los audífonos está en ENTRADAS Y SALIDAS"
                 Repeater {
                     model: page.outputGroups
                     Strip {
-                        unit: page.unit
+                        unit: Math.max(page.unit, 116)    // room for its title and "sale por …"
                         faderHeight: page.faderHeight
                         required property var modelData
                         required property int index
                         title: modelData.label
                         compact: true
-                        subtitle: page.m.sink ? page.m.sink.label : ""
-                        faderTip: "Volumen de todo lo que suena en el PC"
+                        subtitle: page.m.sink ? "sale por " + page.m.sink.label : ""
+                        faderTip: "Volumen de todas las apps juntas" + (page.m.sink ? ", que salen por " + page.m.sink.label : "")
                         standard: page.standardVolume
                         value: page.m.sink ? page.groupVolume(modelData.channels) : 0
                         valueText: F.percent(value)

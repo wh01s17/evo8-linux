@@ -229,7 +229,7 @@ Item {
                     Text {
                         x: 32
                         anchors.verticalCenter: parent.verticalCenter
-                        text: source.pc ? "PC" : "IN " + (source.index + 1)
+                        text: source.pc ? "APPS" : "IN " + (source.index + 1)
                         color: Theme.foreground
                         font.family: Theme.font
                         font.pixelSize: Theme.body
@@ -237,9 +237,9 @@ Item {
                     }
                     Text {
                         visible: source.pc
-                        x: 60
+                        x: 74
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.pcHere ? "las apps" : "las apps suenan en otra parte"
+                        text: root.pcHere ? "todas juntas" : "salen por otra parte"
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: Theme.caption
@@ -264,7 +264,7 @@ Item {
                             on: source.pc ? root.pcHere && root.m.sink.mute : root.owner.flag("mute", source.index)
                             waiting: !source.pc && root.owner.flagPending("mute", source.index)
                             enabled: source.pc ? root.pcHere : !root.owner.hw.busy && !!root.owner.hw.mute
-                            tip: source.pc ? "Silenciar todo lo que suena en el PC (lo mismo que TODO EL PC en SONIDO DEL PC)"
+                            tip: source.pc ? "Silenciar todas las apps (lo mismo que en APPS Y LLAMADAS)"
                                            : "Silenciar la entrada en la EVO. Se envía con «Aplicar»"
                             onClicked: source.pc ? mixer.toggleSinkMute() : mixer.hwSetMute(source.index, !on)
                         }
@@ -395,7 +395,7 @@ Item {
                         width: parent.width
                         spacing: 5
                         Repeater {
-                            model: ["IN 1", "IN 2", "IN 3", "IN 4", "PC"]
+                            model: ["IN 1", "IN 2", "IN 3", "IN 4", "APPS"]
                             Pill {
                                 objectName: "route"
                                 required property var modelData

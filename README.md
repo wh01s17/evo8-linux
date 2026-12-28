@@ -13,16 +13,16 @@ Control del **Audient EVO 8** en Linux: una ventana tipo consola y un CLI.
 En Linux la EVO 8 funciona como interfaz de audio estándar, pero el kernel no
 expone su mezcla de monitoreo interna, el ruteo del loop-back ni el phantom.
 evo8-linux los controla hablando con la interfaz directamente por USB. Además
-trae un mezclador para el sonido del PC y, si lo necesitas, un micrófono
+trae un mezclador para tus apps y llamadas y, si lo necesitas, un micrófono
 virtual que junta tus entradas con el audio de otras apps. Cada una de esas
 tres partes tiene su pestaña en la ventana.
 
-![La pestaña SONIDO DEL PC: las cuatro entradas que llegan al PC con volumen, medidor y monitor, las apps que suenan, el volumen de todo el PC y los perfiles de cada tarjeta](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/sonido.png)
+![La pestaña APPS Y LLAMADAS: las cuatro entradas como las reciben los programas, con volumen, medidor y monitor, cada app, el volumen de todas juntas y los perfiles de cada tarjeta](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/sonido.png)
 
 ## Índice
 
 - [Qué hace](#qué-hace)
-  - [El sonido del PC](#el-sonido-del-pc)
+  - [Las apps y las llamadas](#las-apps-y-las-llamadas)
   - [El micrófono virtual (opcional)](#el-micrófono-virtual-opcional)
   - [El hardware de la EVO 8](#el-hardware-de-la-evo-8)
 - [Instalación](#instalación)
@@ -42,19 +42,19 @@ tres partes tiene su pestaña en la ventana.
 
 ## Qué hace
 
-### El sonido del PC
+### Las apps y las llamadas
 
-Pestaña **SONIDO DEL PC**. Un mezclador para el audio del sistema, con una
+Pestaña **APPS Y LLAMADAS**. Un mezclador para el audio del sistema, con una
 tira por canal. No necesita el micrófono virtual: funciona aunque esté
 apagado.
 
-- **Llega al PC**: qué tan fuerte llega cada entrada de la EVO, con solo (S),
-  silencio (M), medidor y monitor (escucharla por la salida seleccionada, con
-  latencia baja). Vale para todo lo que use la entrada: el micrófono virtual,
-  el monitor y cualquier app.
-- **Suena en el PC**: cada app, con su volumen y su silencio, y si suena por la
-  salida o por Compartido.
-- **Todo el PC**: volumen y silencio de todo lo que suena. El preamp y el
+- **Tus entradas en llamadas y grabaciones**: qué tan fuerte reciben los
+  programas cada entrada de la EVO, con solo (S), silencio (M), medidor y
+  monitor (escucharla por la salida seleccionada, con latencia baja). Vale para
+  todo lo que use la entrada: el micrófono virtual, el monitor y cualquier app.
+- **Apps**: cada una con su volumen y su silencio, y si suena por la salida o
+  por Compartido.
+- **Todas las apps**: volumen y silencio de todas juntas. El preamp y el
   volumen de los audífonos están en
   [ENTRADAS Y SALIDAS](#el-hardware-de-la-evo-8).
 - **Perfiles de tarjeta**: cómo usa el sistema cada tarjeta de sonido, con lo
@@ -102,14 +102,14 @@ hasta que pulsas *Aplicar a la EVO*.
   perilla. **Audífonos 1** va con las salidas 1-2 y **Audífonos 2** con las
   3-4: los parlantes conectados a esas salidas comparten su volumen.
 - **Entradas**: preamp, phantom 48 V y silencio.
-- **Qué suena en cada salida**: los botones IN 1-4 y PC de cada salida. Las
+- **Qué suena en cada salida**: los botones IN 1-4 y APPS de cada salida. Las
   entradas se oyen sin pasar por el PC y sin latencia.
 - **Mezcla fina** (la otra vista): cuánto de cada fuente llega a cada salida.
   Es la matriz de 10 entradas (4 analógicas y
   6 del PC) × 4 salidas, con fader, paneo y silencio, y atajos como «Como de
   fábrica» u «Oír entradas 1 y 2».
 - **Loop-back**: qué llega a los canales de captura 5-6. Puede ser el par de
-  fábrica, todo lo que suena en el PC (salidas 1-2), las salidas 3-4 o las
+  fábrica, todas las apps (salidas 1-2), las salidas 3-4 o las
   entradas 1-2 / 3-4.
 - **Al conectarla**: la EVO olvida sus ajustes cuando se apaga. Un servicio
   restaura los preamps, la mezcla interna y el loop-back al conectarla. El
@@ -233,7 +233,7 @@ sudo rm /etc/udev/rules.d/70-audient-evo8.rules
 
 ### Primeros pasos
 
-1. Pon la EVO 8 en el perfil **Pro Audio**, desde la pestaña SONIDO DEL PC
+1. Pon la EVO 8 en el perfil **Pro Audio**, desde la pestaña APPS Y LLAMADAS
    (columna PERFILES) o con
    `evoctl profiles set alsa_card.usb-Audient_EVO8-00 pro-audio`.
 2. Si quieres el micrófono virtual, enciéndelo con el interruptor de la
@@ -286,7 +286,7 @@ una sola ventana: volver a lanzarla la trae al frente.
 ### La línea de comandos
 
 ```sh
-# Sonido del PC (sin cortes)
+# Preamps, salidas, monitor y perfiles (sin cortes)
 evoctl preamp set 2 24.5          # preamp de la entrada 2 en dB
 evoctl output get                 # volumen de cada salida de la EVO en dB
 evoctl output set 2 -20           # audífonos 2 (y salidas 3-4) a -20 dB
@@ -342,7 +342,7 @@ de escritorio.
 
 Cada parte se controla por un camino distinto:
 
-- **El sonido del PC** es PipeWire y ALSA: volúmenes, monitor y perfiles con
+- **Las apps y las llamadas** son PipeWire y ALSA: volúmenes, monitor y perfiles con
   `pactl` y `pw-link`, y el preamp y el volumen de las salidas de la EVO con
   `amixer`. Todo cambia al instante, sin
   cortes.
@@ -367,7 +367,7 @@ El protocolo USB y lo verificado en el dispositivo están en
 
 | Ruta | Qué hay |
 |---|---|
-| [`src/evo8/`](https://github.com/wh01s17/evo8-linux/tree/main/src/evo8) | La librería y `evoctl`. Sonido del PC: `pw.py`, `monitor.py`, `apps.py`, `profiles.py`, `alsa.py` (preamps y volumen de las salidas). Micrófono virtual: `mix.py` (encendido, entradas, ganancias, sincronía) y `calibrate.py`. Hardware: `usb.py`, `hw.py`. `evoctl setup`: `user_setup.py` |
+| [`src/evo8/`](https://github.com/wh01s17/evo8-linux/tree/main/src/evo8) | La librería y `evoctl`. Apps y llamadas: `pw.py`, `monitor.py`, `apps.py`, `profiles.py`, `alsa.py` (preamps y volumen de las salidas). Micrófono virtual: `mix.py` (encendido, entradas, ganancias, sincronía) y `calibrate.py`. Hardware: `usb.py`, `hw.py`. `evoctl setup`: `user_setup.py` |
 | [`src/evo8/gui/`](https://github.com/wh01s17/evo8-linux/tree/main/src/evo8/gui) | La ventana: PySide6 y QML (`SystemPage`, `MezclaPage`, `HardwarePage`, `AboutPage`) |
 | [`src/evo8/data/`](https://github.com/wh01s17/evo8-linux/tree/main/src/evo8/data) | Config de PipeWire (`evo8-mezcla.conf`: el micrófono virtual), servicios de systemd, regla udev, entrada del menú e ícono |
 | [`packaging/arch/`](https://github.com/wh01s17/evo8-linux/tree/main/packaging/arch) | El PKGBUILD |

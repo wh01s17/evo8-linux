@@ -24,9 +24,10 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
   sitio: preamp, 48 V y silencio en cada entrada; volumen, silencio y qué
   suena en cada salida. *Mezcla fina* tiene los niveles y el paneo de la mezcla
   interna, el loop-back y la matriz.
-- SONIDO DEL PC trata solo del PC, para no confundirse con las entradas y
-  salidas de la EVO: lo que **llega al PC** (cada entrada), lo que **suena en
-  el PC** (las apps) y un único volumen de **todo el PC**. El PRE se cambia
+- La pestaña SONIDO DEL PC ahora es **APPS Y LLAMADAS** y trata solo de los
+  programas, para no confundirse con las entradas y salidas de la EVO: **tus
+  entradas en llamadas y grabaciones**, cada una de las **apps** y el volumen de
+  **todas las apps** juntas. El PRE se cambia
   ahora en ENTRADAS Y SALIDAS (también escribiendo el valor). Los faders OUT
   1-2, 3-4 y 5-6 se juntaron en ese volumen: no eran las salidas de la
   interfaz, sino los canales que manda el PC.

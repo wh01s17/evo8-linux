@@ -61,6 +61,8 @@ un cliente delgado.
   el sonido del PC y el micrófono virtual. Cada una con su pestaña, y el
   micrófono virtual **opcional**, con un interruptor que lo apaga del todo.
   Nada del sonido del PC debe depender de que la Mezcla esté encendida.
+- En la ventana, nombrar por lo que es («APPS», «AUDÍFONOS 1»), no por «PC»:
+  «suena en el PC» se entendía como la tarjeta de sonido del PC (2026-12-28).
 
 ---
 
@@ -168,10 +170,11 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   preamps, monitor y perfiles. Las escrituras se aplican al modelo al instante,
   se agrupan 60 ms por clave y el valor sondeado de esa clave se ignora 1,5 s.
 - Volúmenes en la escala de PulseAudio (raw/65536), como pavucontrol.
-- Pestañas: SONIDO DEL PC (`SystemPage.qml`: solo lo del PC, sin preamp
+- Pestañas: APPS Y LLAMADAS (`SystemPage.qml`, antes SONIDO DEL PC: solo los
+  programas, sin preamp
   ni salidas físicas, que se confundían con las de la EVO; entradas con volumen de
   canal de la fuente `pro-input-0`, S y M (`gui/inputs.py`: silencio = canal a
-  0), ícono (`icons.js`), medidor y monitor; apps; volumen de todo el PC;
+  0), ícono (`icons.js`), medidor y monitor; apps; volumen de todas las apps;
   perfiles), MICRÓFONO VIRTUAL (`MezclaPage.qml`: interruptor arriba;
   encendido, ganancias 1-2, COMP con OÍR/SINC/Calibrar, `AppShare.qml` para
   mandar apps a Compartido, MEZCLA con su monitor), ENTRADAS Y SALIDAS
@@ -258,7 +261,7 @@ MonitorController del EVO 16 (no aplica al EVO 8).
 - Preamps guardados: la EVO vuelve a -8 dB tras un corte de energía;
   `evoctl apply` los restaura.
 - **Ventana del mezclador** (`evo8-mixer`, PySide6 + QML en
-  `src/evo8/gui/`): pestañas SONIDO DEL PC y MICRÓFONO VIRTUAL (ver §3.3;
+  `src/evo8/gui/`): pestañas APPS Y LLAMADAS y MICRÓFONO VIRTUAL (ver §3.3;
   hasta 0.2 eran una sola, CONSOLA) y pestaña EVO 8 (loop-back y mezcla interna 10×4 con
   cambios en espera y "Aplicar a la EVO"). `evo8-mixer --evo` abre en la
   pestaña de hardware. App id Wayland: `evo8-mixer`. Una sola ventana;

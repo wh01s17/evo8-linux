@@ -40,7 +40,7 @@ ScrollView {
     readonly property var outputs: ["OUT 1", "OUT 2", "OUT 3", "OUT 4"]
     readonly property var loopbackOptions: [
         { name: "loopback", label: "PC 5-6", detail: "par loop-back (fábrica)" },
-        { name: "pc12", label: "Salidas 1-2", detail: "todo lo que suena en el PC" },
+        { name: "pc12", label: "Salidas 1-2", detail: "todas las apps" },
         { name: "pc34", label: "Salidas 3-4", detail: "" },
         { name: "in12", label: "Entradas 1-2", detail: "" },
         { name: "in34", label: "Entradas 3-4", detail: "" }
@@ -208,7 +208,7 @@ ScrollView {
                 { title: "IN 2", subtitle: "", rows: [1] },
                 { title: "IN 3", subtitle: "", rows: [2] },
                 { title: "IN 4", subtitle: "", rows: [3] },
-                { title: "PC 1-2", subtitle: "audio del PC", rows: [4, 5] },
+                { title: "APPS", subtitle: "PC 1-2", rows: [4, 5] },
                 { title: "PC 3-4", subtitle: "salidas 3-4", rows: [6, 7] },
                 { title: "PC 5-6", subtitle: "loop-back", rows: [8, 9] }
             ]
@@ -404,7 +404,7 @@ ScrollView {
                     id: advLabel
                     anchors.centerIn: parent
                     text: (advanced.open ? "▾  Ocultar avanzado" : "▸  Avanzado")
-                          + " · loop-back y matriz completa (incluye el audio del PC)"
+                          + " · loop-back y matriz completa (incluye las apps)"
                     color: Theme.foreground
                     font.family: Theme.font
                     font.pixelSize: Theme.caption

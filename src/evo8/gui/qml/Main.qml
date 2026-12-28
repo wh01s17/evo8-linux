@@ -114,7 +114,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.bottomMargin: 4
             spacing: 28
-            Tab { index: 0; text: "SONIDO DEL PC" }
+            Tab { index: 0; text: "APPS Y LLAMADAS" }
             Tab { index: 1; text: "MICRÓFONO VIRTUAL"; lit: window.mezclaOn }
             Tab { index: 2; text: "ENTRADAS Y SALIDAS" }
             Tab { index: 3; text: "ACERCA DE" }
