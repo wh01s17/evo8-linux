@@ -219,13 +219,21 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   `dont-fallback`: apagada no deben caer a otro dispositivo).
 - Hardware: cambios en espera; "Aplicar a la EVO" hace una sola sesión USB y
   relee. El último estado leído se guarda en `state.json` (`hw`).
+- Reiniciar la EVO 8 (`restart.py`, `RestartEvo.qml` en ACERCA DE, `evoctl hw
+  restart`): reset estándar del puerto USB, sin peticiones de clase y sin
+  cortar la corriente. Antes lee los niveles **en vivo** (la perilla los cambia
+  sin que `state.json` se entere) y después los repone, los volúmenes de salida
+  primero. Los 48 V no se reponen: se avisa. Probado una vez con la EVO sana
+  (firmware 1.4c, sin sonar): vuelve en 0,3 s como el mismo dispositivo USB,
+  conserva sola volúmenes y preamps, y no dispara `evo8-restore`. Falta verlo
+  con la EVO colgada, con 48 V y con el monitor encendido.
 - QML sin dependencias del shell: `Theme.qml` (singleton), `PixelSlider`,
   `Toggle`, `Segments`, `Pill`, `Level`, `ValueField`, `GlyphButton`,
   `VMeter`, `Strip`, `StripGroup`, `ScrollList`, `CardProfiles`, `AppShare`,
   `IoDiagram`, y una página por pestaña (`SystemPage`, `MezclaPage`,
   `HardwarePage`, `DevicesPage`, `AboutPage`).
 - ACERCA DE (`about.py`): solo lee archivos (metadatos, sysfs para el
-  firmware, rutas de config). Nunca habla con la EVO por USB. La versión sale
+  firmware, rutas de config). No habla con la EVO por USB, salvo su botón Reiniciar. La versión sale
   de `evo8.__version__` (pyproject la toma de ahí); `evoctl --version`.
 - Las pestañas reciben el tamaño del contenedor mediante anclas. Los
   `ScrollView` calculan el tamaño de su contenido a partir del espacio

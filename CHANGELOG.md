@@ -8,6 +8,14 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ## [Sin publicar]
 
+### Agregado
+
+- **Reiniciar la EVO 8** desde ACERCA DE (o con `evoctl hw restart`), sin tocar
+  el cable. Pide confirmar, porque corta su audio cerca de un segundo, y después
+  le devuelve los volúmenes, los preamps, los silencios, la mezcla interna y el
+  loop-back que tenía. Los 48 V no se encienden solos: si se apagaron, avisa en
+  qué entrada.
+
 ## [0.8.2] - 2026-12-28
 
 ### Corregido

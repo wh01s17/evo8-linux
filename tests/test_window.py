@@ -140,6 +140,43 @@ class MixerWindow(unittest.TestCase):
             assert not wrong, wrong
             """)
 
+    def test_restarting_the_evo_asks_first(self):
+        self.run_busy("""
+            from evo8 import restart
+            mixer._about = dict(mixer._about, device={"connected": True, "firmware": "1.0", "tested": True})
+            mixer.refreshAbout = lambda: None
+            mixer.aboutChanged.emit()
+            window.resize(1640, 640)
+            window.setProperty("page", 4)
+            QTest.qWait(100)
+            restarts = lambda: [j for j in jobs if j[0] == "hw-restart"]
+            def click(name):
+                item = named(name)
+                QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                                 item.mapToScene(QPointF(item.width() / 2, item.height() / 2)).toPoint())
+                QTest.qWait(50)
+            says = lambda text: any(text in str(i.property("text")) and i.isVisible()
+                                    for i in items(pages["AboutPage"]))
+            click("restartEvo")
+            assert says("Corta el audio de la EVO") and not restarts()
+            click("restartNo")
+            assert not says("Corta el audio de la EVO") and not restarts()
+            click("restartEvo")
+            click("restartYes")
+            assert restarts() == [("hw-restart", restart.restart)]
+            assert not named("restartEvo").property("enabled")
+            mixer.hwRestart()                       # already on its way
+            assert len(restarts()) == 1
+            mixer._hw_set(pendingLoopback="pc34")
+            held = {"mix": [[0.0] * 4] * 10, "loopback": "pc12", "phantom": [False] * 4, "mute": [False] * 4}
+            from unittest.mock import patch
+            with patch("evo8.gui.backend.state.save"):
+                mixer._on_done("hw-restart", {"hw": held, "phantomOff": [2]}, None)
+            QTest.qWait(50)
+            assert says("apagados en IN 2") and named("restartEvo").property("enabled")
+            assert mixer.hardware["pendingLoopback"] == "pc34" and not mixer.hardware["busy"]
+            """)
+
     def test_a_long_list_scrolls_by_itself(self):
         self.run_busy("""
             window.resize(1640, 640)

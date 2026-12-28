@@ -24,7 +24,7 @@ import traceback
 
 from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
-from .. import about, alsa, calibrate, devices, hw, mix, monitor, profiles, pw, state
+from .. import about, alsa, calibrate, devices, hw, mix, monitor, profiles, pw, restart, state
 from . import snapshot
 from .inputs import InputMutes
 from .meters import Meters, clip_lights
@@ -261,6 +261,11 @@ class Backend(QObject):
             self._hw_done(result, error, "Leído de la EVO.")
         elif key == "hw-apply":
             self._hw_done(result, error, "Aplicado a la EVO.")
+        elif key == "hw-restart":
+            pending = {k: v for k, v in self._hw.items() if k.startswith("pending")}
+            self._hw_done(result and result["hw"], error, "" if error else restart.summary(result))
+            self._hw_set(**pending)         # changes still waiting for "Aplicar" stay
+            self.refreshAbout()
         elif error:
             self._set_message(error)
 
@@ -641,6 +646,13 @@ class Backend(QObject):
             return
         self._hw_set(busy=True, message="Leyendo de la EVO…")
         self._worker.submit("hw-read", hw.read_all)
+
+    @Slot()
+    def hwRestart(self) -> None:
+        if self._hw["busy"]:
+            return
+        self._hw_set(busy=True, message="Reiniciando la EVO 8…")
+        self._worker.submit("hw-restart", restart.restart)
 
     @Slot(int, int, float)
     def hwSetCell(self, inp: int, out: int, db: float) -> None:

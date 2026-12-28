@@ -187,6 +187,7 @@ ScrollView {
                     }
                     Field { visible: !!page.dev.connected; k: "USB"; v: page.dev.speed || "" }
                 }
+                RestartEvo { width: parent.width; connected: !!page.dev.connected }
             }
 
             Column {

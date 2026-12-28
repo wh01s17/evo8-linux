@@ -359,6 +359,7 @@ evoctl hw loopback set pc12       # loop-back = lo que suena por las salidas 1-2
 evoctl hw mix get                 # mezcla interna (dB)
 evoctl hw mix set 1 1 -6          # entrada 1 → salida 1 a -6 dB
 evoctl hw mix set 5 3 off         # PC 1 → salida 3 apagado
+evoctl hw restart                 # reiniciar la EVO y devolverle sus ajustes (~1 s)
 
 evoctl --help                     # todos los comandos
 ```
@@ -368,6 +369,11 @@ de escritorio.
 
 ### Si el audio se corta
 
+- **La EVO no suena o no responde**: en la pestaña ACERCA DE, *Reiniciar la
+  EVO 8* (o `evoctl hw restart`). Corta su audio cerca de un segundo y le
+  devuelve sus ajustes, menos los 48 V, que nunca se encienden solos. No le
+  quita la corriente: si sigue igual, desconecta y vuelve a conectar su cable
+  USB.
 - **Se corta en todas las apps y los reproductores se cierran solos** (mpv
   muere y vuelve a abrir): suele ser el portal de escritorio. Si `rtkit` se
   instaló con la sesión ya abierta, el portal se queda informando 0 µs de
@@ -413,7 +419,7 @@ El protocolo USB y lo verificado en el dispositivo están en
 
 | Ruta | Qué hay |
 |---|---|
-| [`src/evo8/`](https://github.com/wh01s17/evo8-linux/tree/main/src/evo8) | La librería y `evoctl`. Apps y llamadas: `pw.py`, `monitor.py`, `apps.py`, `profiles.py`, `alsa.py` (preamps y volumen de las salidas). Otros dispositivos y REAPER: `devices.py`. Micrófono virtual: `mix.py` (encendido, entradas, ganancias, sincronía) y `calibrate.py`. Hardware: `usb.py`, `hw.py`. `evoctl setup`: `user_setup.py` |
+| [`src/evo8/`](https://github.com/wh01s17/evo8-linux/tree/main/src/evo8) | La librería y `evoctl`. Apps y llamadas: `pw.py`, `monitor.py`, `apps.py`, `profiles.py`, `alsa.py` (preamps y volumen de las salidas). Otros dispositivos y REAPER: `devices.py`. Micrófono virtual: `mix.py` (encendido, entradas, ganancias, sincronía) y `calibrate.py`. Hardware: `usb.py`, `hw.py`, `restart.py`. `evoctl setup`: `user_setup.py` |
 | [`src/evo8/gui/`](https://github.com/wh01s17/evo8-linux/tree/main/src/evo8/gui) | La ventana: PySide6 y QML (`SystemPage`, `MezclaPage`, `HardwarePage`, `DevicesPage`, `AboutPage`) |
 | [`src/evo8/data/`](https://github.com/wh01s17/evo8-linux/tree/main/src/evo8/data) | Config de PipeWire (`evo8-mezcla.conf`: el micrófono virtual), servicios de systemd, regla udev, entrada del menú e ícono |
 | [`packaging/arch/`](https://github.com/wh01s17/evo8-linux/tree/main/packaging/arch) | El PKGBUILD |

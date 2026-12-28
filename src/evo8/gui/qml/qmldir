@@ -6,6 +6,7 @@ GlyphButton 1.0 GlyphButton.qml
 LetterButton 1.0 LetterButton.qml
 InputIcon 1.0 InputIcon.qml
 Pill 1.0 Pill.qml
+RestartEvo 1.0 RestartEvo.qml
 Level 1.0 Level.qml
 ValueField 1.0 ValueField.qml
 VMeter 1.0 VMeter.qml
