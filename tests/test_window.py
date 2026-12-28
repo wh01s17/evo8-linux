@@ -50,7 +50,7 @@ class MixerWindow(unittest.TestCase):
     def test_every_tab_renders_without_blocking_the_event_loop(self):
         self.run_window("""
             def next_frame():
-                if window.property("page") < 3:
+                if window.property("page") < 4:
                     window.setProperty("page", window.property("page") + 1)
                 else:
                     app.quit()
@@ -186,4 +186,50 @@ class MixerWindow(unittest.TestCase):
             assert titles == ["IN 1", "IN 2", "IN 3", "IN 4", "VOLUMEN"], titles
             strips[-1].moved.emit(0.5)
             assert mixer.model["sink"]["volumes"] == [0.5] * 6, mixer.model["sink"]
+            """)
+
+    def test_a_usb_microphone_goes_to_reaper_with_one_switch(self):
+        self.run_window("""
+            from PySide6.QtTest import QTest
+
+            def named(root, name):
+                found = [root] if root.objectName() == name else []
+                for child in root.childItems():
+                    found += named(child, name)
+                return found
+
+            jobs = []
+            mixer._worker.submit = lambda *job: jobs.append(job)
+            mixer._flush_timer.setInterval(10**6)       # nothing reaches the system
+            mixer._meters.add = lambda spec: None       # nor opens a microphone
+            mixer._meters.remove = lambda name: None
+            usb = {"name": "alsa_input.usb-K690", "label": "FIFINE K690", "volume": 1.0,
+                   "mute": False, "bluetooth": False}
+            evo = {"name": "alsa_output.evo", "label": "EVO 8", "volume": 1.0, "mute": False,
+                   "bluetooth": False, "evo": True, "current": True}
+            tv = dict(evo, name="alsa_output.hdmi", label="TV (HDMI)", evo=False, current=False)
+            headset = dict(usb, name="bluez_input.x", label="Casco", bluetooth=True)
+            mixer._update({"mics": [usb, headset], "speakers": [evo, tv]})
+            assert mixer._mic_meters == {}              # only listens with its tab in front
+            window.setProperty("page", 3)
+            QTest.qWait(200)
+            assert list(mixer._mic_meters) == [usb["name"]], mixer._mic_meters      # never Bluetooth
+
+            root = window.contentItem()
+            cards = named(root, "mic") + named(root, "speaker")
+            assert len(cards) == 4 and all(c.width() > 200 and c.height() > 40 for c in cards), cards
+            status = lambda: named(root, "micStatus")[0].property("text")
+            assert status() == ""
+            named(root, "micReaper")[0].toggled.emit()
+            assert jobs[-1][0] == "reaper" and jobs[-1][2:] == (usb["name"], True), jobs
+            assert "al abrir REAPER" in status(), status()
+            mixer._on_done("reaper", {"open": True, "count": 2, "mics": {}, "evo": [1, 2, 0, 0]}, None)
+            assert "pon 8 en REAPER" in status(), status()
+            mixer._on_done("reaper", {"open": True, "count": 8, "mics": {usb["name"]: 7}, "evo": [1, 2, 3, 4]}, None)
+            assert "entrada 7" in status(), status()
+
+            named(root, "useSpeaker")[1].clicked.emit()
+            assert [s["current"] for s in mixer.model["speakers"]] == [False, True]
+            window.setProperty("page", 0)
+            assert mixer._mic_meters == {}
             """)

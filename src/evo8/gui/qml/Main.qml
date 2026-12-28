@@ -19,7 +19,8 @@ ApplicationWindow {
     Shortcut { sequence: "Escape"; onActivated: window.close() }
 
     // The tabs, one per part of the project: the PC's sound, the optional
-    // virtual microphone, the interface's own inputs and outputs, and about.
+    // virtual microphone, the interface's own inputs and outputs, the other
+    // devices, and about.
     readonly property bool mezclaOn: m.mezclaService === "on" || m.mezclaService === "legacy"
 
     component Tab: Text {
@@ -117,7 +118,8 @@ ApplicationWindow {
             Tab { index: 0; text: "APPS Y LLAMADAS" }
             Tab { index: 1; text: "MICRÓFONO VIRTUAL"; lit: window.mezclaOn }
             Tab { index: 2; text: "ENTRADAS Y SALIDAS" }
-            Tab { index: 3; text: "ACERCA DE" }
+            Tab { index: 3; text: "OTROS DISPOSITIVOS" }
+            Tab { index: 4; text: "ACERCA DE" }
         }
 
         // Give the scroll views the available space directly. Their content
@@ -154,10 +156,17 @@ ApplicationWindow {
                 z: enabled ? 1 : 0
             }
 
-            AboutPage {
+            DevicesPage {
                 anchors.fill: parent
                 opacity: window.page === 3 ? 1 : 0
                 enabled: window.page === 3
+                z: enabled ? 1 : 0
+            }
+
+            AboutPage {
+                anchors.fill: parent
+                opacity: window.page === 4 ? 1 : 0
+                enabled: window.page === 4
                 z: enabled ? 1 : 0
             }
         }

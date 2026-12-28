@@ -116,5 +116,12 @@ class Meters:
         for r in self.readers.values():
             r.stop()
 
+    def add(self, spec: tuple) -> None:
+        self.readers[spec[0]] = Reader(*spec)
+        self.readers[spec[0]].start()
+
+    def remove(self, name: str) -> None:
+        self.readers.pop(name).stop()
+
     def levels(self) -> dict[str, list[float]]:
         return {name: r.take() for name, r in self.readers.items()}

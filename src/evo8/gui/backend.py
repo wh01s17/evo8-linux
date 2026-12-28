@@ -24,7 +24,7 @@ import traceback
 
 from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
-from .. import about, alsa, calibrate, hw, mix, monitor, profiles, pw, state
+from .. import about, alsa, calibrate, devices, hw, mix, monitor, profiles, pw, state
 from . import snapshot
 from .inputs import InputMutes
 from .meters import Meters, clip_lights
@@ -82,6 +82,7 @@ def _slow_read() -> dict:
         "monitor": _safe(monitor.status, "unavailable"),
         "inputMonitors": _safe(monitor.inputs, []),
         "cards": _safe(profiles.cards, []),
+        "reaper": _safe(devices.sync_reaper),
     }
 
 
@@ -102,6 +103,7 @@ class Backend(QObject):
             "mezclaService": "", "mezclaBusy": False, "mezclaInputs": list(mix.DEFAULT_INPUTS),
             "escucha": None, "streams": [], "message": "",
             "calibrating": False, "notice": "",
+            "mics": [], "speakers": [], "reaper": None, "reaperMics": devices.wanted(),
         }
         stored = state.load()
         icons = stored.get("inputIcons")
@@ -128,6 +130,8 @@ class Backend(QObject):
         self._writes: dict[str, tuple] = {}
         self._inflight: set[str] = set()
         self._tick = 0
+        self._devices_shown = False
+        self._mic_meters: dict[str, str] = {}       # microphone -> its meter's name
 
         self._done.connect(self._on_done)
         self._worker = Worker(self._done)
@@ -219,6 +223,7 @@ class Backend(QObject):
         if changed:
             self._model = dict(self._model)
             self.modelChanged.emit()
+            self._sync_mic_meters()
 
     def _on_done(self, key: str, result, error) -> None:
         self._inflight.discard(key)
@@ -226,6 +231,9 @@ class Backend(QObject):
             self._update(result)
         elif key == "slow" and result:
             self._update(result)
+        elif key == "reaper" and not error:
+            self._hold.pop("reaper", None)
+            self._update({"reaper": result})
         elif key == "calibrated":
             if error:
                 self._model = dict(self._model, calibrating=False, notice="", message="SINC · " + error)
@@ -457,6 +465,73 @@ class Backend(QObject):
         if sink:
             self._local("sink", dict(sink, mute=not sink["mute"]))
             self._queue("sink-mute", pw.run, "pactl", "set-sink-mute", sink["name"], "toggle")
+
+    # ---- the other devices ----
+    def _local_device(self, kind: str, name: str, **changes) -> dict | None:
+        found = next((d for d in self._model[kind] if d["name"] == name), None)
+        if found:
+            self._local(kind, [dict(d, **changes) if d is found else d for d in self._model[kind]])
+        return found
+
+    @Slot(str, float)
+    def setMicVolume(self, name: str, value: float) -> None:
+        if self._local_device("mics", name, volume=value):
+            self._queue("mic:" + name, pw.run, "pactl", "set-source-volume", name, snapshot.raw(value))
+
+    @Slot(str, bool)
+    def setMicMute(self, name: str, on: bool) -> None:
+        if self._local_device("mics", name, mute=on):
+            self._queue("mic-mute:" + name, pw.run, "pactl", "set-source-mute", name, str(int(on)))
+
+    @Slot(str, float)
+    def setSpeakerVolume(self, name: str, value: float) -> None:
+        if self._local_device("speakers", name, volume=value):
+            self._queue("speaker:" + name, pw.run, "pactl", "set-sink-volume", name, snapshot.raw(value))
+
+    @Slot(str, bool)
+    def setSpeakerMute(self, name: str, on: bool) -> None:
+        if self._local_device("speakers", name, mute=on):
+            self._queue("speaker-mute:" + name, pw.run, "pactl", "set-sink-mute", name, str(int(on)))
+
+    @Slot(str)
+    def useSpeaker(self, name: str) -> None:
+        if any(d["name"] == name for d in self._model["speakers"]):
+            self._local("speakers", [dict(d, current=d["name"] == name) for d in self._model["speakers"]])
+            self._queue("use-speaker", devices.use_speaker, name)
+
+    @Slot(str, bool)
+    def setMicReaper(self, name: str, on: bool) -> None:
+        """Record this microphone in REAPER, on an input of its own."""
+        want = [n for n in self._model["reaperMics"] if n != name] + ([name] if on else [])
+        self._hold_key("reaper")
+        self._model = dict(self._model, reaperMics=want)
+        self.modelChanged.emit()
+        self._worker.submit("reaper", devices.set_reaper, name, on)
+
+    @Slot(bool)
+    def showDevices(self, shown: bool) -> None:
+        """The microphones are only listened to, for their meters, while their
+        tab is in front."""
+        self._devices_shown = shown
+        self._sync_mic_meters()
+
+    def _sync_mic_meters(self) -> None:
+        # Not the Bluetooth ones: opening the microphone of a headset drops
+        # its sound to call quality.
+        want = [d["name"] for d in self._model["mics"] if not d["bluetooth"]] if self._devices_shown else []
+        for name in [n for n in self._mic_meters if n not in want]:
+            meter = self._mic_meters.pop(name)
+            self._meters.remove(meter)
+            self._meters_view = {k: v for k, v in self._meters_view.items() if k != meter}
+            self._clip_until.pop(meter, None)
+        for name in want:
+            if name not in self._mic_meters:
+                free = next(i for i in range(len(want) + 1) if f"mic{i}" not in self._mic_meters.values())
+                self._mic_meters[name] = f"mic{free}"
+                self._meters.add((f"mic{free}", name, 2, False, False, "FL,FR"))
+        if self._model.get("micMeters") != self._mic_meters:
+            self._model = dict(self._model, micMeters=dict(self._mic_meters))
+            self.modelChanged.emit()
 
     def _stream(self, index: int):
         return next((s for s in self._model["streams"] if s["index"] == index), None)

@@ -180,7 +180,8 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   mandar apps a Compartido, MEZCLA con su monitor), ENTRADAS Y SALIDAS
   (`HardwarePage.qml`, antes EVO 8: vista Diagrama (`IoDiagram.qml`) con
   entradas, salidas y un cable por fuente que suena en cada una; vista Mezcla
-  fina con la mezcla interna y Avanzado), ACERCA DE.
+  fina con la mezcla interna y Avanzado), OTROS DISPOSITIVOS
+  (`DevicesPage.qml`, `devices.py`), ACERCA DE.
   `--mezcla` / `--evo` abren en esas pestañas.
 - Medidores: un `pw-record --raw` por fuente, con `node.name = evo8.meter.*`:
   las 4 entradas de la EVO directo (`--channel-map AUX0..3`, **no pasivo**,
@@ -215,6 +216,19 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   Así quedaba muerto el botón "Abrir mezclador" de la barra cuando la ventana
   se congelaba. El servidor lee el pedido antes de responder: cerrar un
   socket Unix con datos sin leer resetea al cliente y pierde el `ok`.
+
+### 3.3.1 Otros dispositivos y REAPER (devices.py)
+
+- REAPER con JACK toma al abrir los puertos de captura en el orden de
+  `jack_get_ports`: los 6 de la EVO y luego el primer micrófono que haya (la
+  webcam). `plan_reaper` (puro, con tests) le da a cada micrófono elegido una
+  entrada propia desde la 7 y solo desplaza a micrófonos que nadie pidió;
+  nunca toca otros enlaces ni comparte una entrada.
+- Los enlaces viven en PipeWire; `sync_reaper` repone los que falten en el
+  sondeo de 3 s de la ventana. Los elegidos van en `state.json` (`reaperMics`).
+- Probado con un cliente JACK falso llamado REAPER (8 y 2 entradas, con y sin
+  autoconexión). **Falta confirmarlo con REAPER de verdad**: el nombre de sus
+  puertos (`REAPER:inN`) sale de su binario y de su comportamiento conocido.
 
 ### 3.4 Control del hardware por USB (usb.py, hw.py)
 

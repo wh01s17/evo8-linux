@@ -15,6 +15,14 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
   la perilla: cambia al instante, sin cortar el audio, y si giras la perilla
   el fader la sigue.
 - `evoctl output get | set | mute` para lo mismo desde la línea de comandos.
+- Pestaña **OTROS DISPOSITIVOS**, para lo que no es la EVO:
+  - **Micrófonos** USB, de la webcam, integrados y Bluetooth: volumen, silencio
+    y medidor.
+  - **Grabar en REAPER**: un interruptor le da a cada micrófono su propia
+    entrada en REAPER, junto a las de la EVO, y dice cuál es. Antes había que
+    conectarlo a mano, y REAPER podía tomar la webcam en su lugar.
+  - **Dónde se oyen las apps**: elegir la salida, con su volumen.
+- `evoctl devices list | use | reaper | connect` y `evo8-mixer --otros`.
 
 ### Cambiado
 

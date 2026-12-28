@@ -15,7 +15,8 @@ expone su mezcla de monitoreo interna, el ruteo del loop-back ni el phantom.
 evo8-linux los controla hablando con la interfaz directamente por USB. Además
 trae un mezclador para tus apps y llamadas y, si lo necesitas, un micrófono
 virtual que junta tus entradas con el audio de otras apps. Cada una de esas
-tres partes tiene su pestaña en la ventana.
+tres partes tiene su pestaña en la ventana, y otra reúne los demás micrófonos y
+salidas del computador.
 
 ![La pestaña APPS Y LLAMADAS: las cuatro entradas como las reciben los programas, con volumen, medidor y monitor, cada app, el volumen de todas juntas y los perfiles de cada tarjeta](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/sonido.png)
 
@@ -25,6 +26,7 @@ tres partes tiene su pestaña en la ventana.
   - [Las apps y las llamadas](#las-apps-y-las-llamadas)
   - [El micrófono virtual (opcional)](#el-micrófono-virtual-opcional)
   - [El hardware de la EVO 8](#el-hardware-de-la-evo-8)
+  - [Otros dispositivos](#otros-dispositivos)
 - [Instalación](#instalación)
   - [Arch Linux](#arch-linux)
   - [Otras distribuciones (pipx)](#otras-distribuciones-pipx)
@@ -115,7 +117,29 @@ hasta que pulsas *Aplicar a la EVO*.
   restaura los preamps, la mezcla interna y el loop-back al conectarla. El
   phantom nunca se enciende solo.
 
-![La pestaña ENTRADAS Y SALIDAS: un diagrama con las cuatro entradas y el PC a la izquierda, la EVO al centro y audífonos 1 y 2 a la derecha, unidos por cables que muestran qué suena en cada salida](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/evo.png)
+![La pestaña ENTRADAS Y SALIDAS: un diagrama con las cuatro entradas y las apps a la izquierda, la EVO al centro y audífonos 1 y 2 a la derecha, unidos por cables que muestran qué suena en cada salida](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/evo.png)
+
+### Otros dispositivos
+
+Pestaña **OTROS DISPOSITIVOS**. Lo que no es la EVO: micrófonos USB, la webcam,
+la tarjeta integrada, la pantalla, el Bluetooth.
+
+- **Micrófonos**: volumen, silencio y medidor de cada uno. El medidor solo
+  escucha mientras la pestaña está a la vista, y nunca abre un micrófono
+  Bluetooth, porque eso le baja la calidad al audífono.
+- **Grabar en REAPER**: graba un micrófono USB a la vez que las entradas de la
+  EVO, cada uno en su pista. El interruptor le da su propia entrada en REAPER y
+  muestra el número que hay que elegir en la pista. En REAPER se configura una
+  sola vez: *Preferences → Audio → Device*, **JACK** y 8 entradas (necesita
+  `pipewire-jack`). Los micrófonos elegidos se vuelven a conectar solos cada vez
+  que abres REAPER con esta ventana abierta, o con `evoctl devices connect`.
+- **Dónde se oyen las apps**: elegir la salida, con su volumen y silencio.
+
+Cada dispositivo tiene su propio reloj y su propia latencia. PipeWire evita que
+se separen durante la toma, pero puede quedar un desfase fijo de unos
+milisegundos: graba un aplauso con ambos y alinea las pistas.
+
+![La pestaña OTROS DISPOSITIVOS: qué lleva cada entrada de REAPER, los micrófonos con volumen, medidor y el interruptor para grabarlos en REAPER, y las salidas donde se pueden oír las apps](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/otros.png)
 
 ## Instalación
 
@@ -280,7 +304,8 @@ están descritas en [Qué hace](#qué-hace); estos controles valen en todas:
   micrófono, guitarra, teclado, consola… Se ve en todas las pestañas.
 - **Ayuda**: cada control explica qué hace en un globo al pasar el mouse.
 
-`evo8-mixer --mezcla` y `evo8-mixer --evo` abren directo en esas pestañas. Hay
+`evo8-mixer --mezcla`, `--evo` y `--otros` abren directo en MICRÓFONO VIRTUAL,
+ENTRADAS Y SALIDAS y OTROS DISPOSITIVOS. Hay
 una sola ventana: volver a lanzarla la trae al frente.
 
 ### La línea de comandos
@@ -307,6 +332,12 @@ evoctl delay set 40               # retrasar Compartido 40 ms hacia la Mezcla
 evoctl calibrate --apply          # medir el desfase tocando sobre un click
 evoctl monitor toggle             # escuchar la Mezcla completa
 evoctl apply                      # restaurar lo guardado (lo hace solo al encender la Mezcla)
+
+# Otros dispositivos (sin cortes)
+evoctl devices list               # micrófonos, salidas y entradas de REAPER
+evoctl devices reaper fifine on   # grabar ese micrófono en REAPER
+evoctl devices connect            # reconectar a REAPER los elegidos
+evoctl devices use evo            # oír las apps por la EVO
 
 # Hardware de la EVO (cada comando corta el audio ~0,1 s)
 evoctl hw input phantom 2 on      # 48 V en la entrada 2
@@ -367,8 +398,8 @@ El protocolo USB y lo verificado en el dispositivo están en
 
 | Ruta | Qué hay |
 |---|---|
-| [`src/evo8/`](https://github.com/wh01s17/evo8-linux/tree/main/src/evo8) | La librería y `evoctl`. Apps y llamadas: `pw.py`, `monitor.py`, `apps.py`, `profiles.py`, `alsa.py` (preamps y volumen de las salidas). Micrófono virtual: `mix.py` (encendido, entradas, ganancias, sincronía) y `calibrate.py`. Hardware: `usb.py`, `hw.py`. `evoctl setup`: `user_setup.py` |
-| [`src/evo8/gui/`](https://github.com/wh01s17/evo8-linux/tree/main/src/evo8/gui) | La ventana: PySide6 y QML (`SystemPage`, `MezclaPage`, `HardwarePage`, `AboutPage`) |
+| [`src/evo8/`](https://github.com/wh01s17/evo8-linux/tree/main/src/evo8) | La librería y `evoctl`. Apps y llamadas: `pw.py`, `monitor.py`, `apps.py`, `profiles.py`, `alsa.py` (preamps y volumen de las salidas). Otros dispositivos y REAPER: `devices.py`. Micrófono virtual: `mix.py` (encendido, entradas, ganancias, sincronía) y `calibrate.py`. Hardware: `usb.py`, `hw.py`. `evoctl setup`: `user_setup.py` |
+| [`src/evo8/gui/`](https://github.com/wh01s17/evo8-linux/tree/main/src/evo8/gui) | La ventana: PySide6 y QML (`SystemPage`, `MezclaPage`, `HardwarePage`, `DevicesPage`, `AboutPage`) |
 | [`src/evo8/data/`](https://github.com/wh01s17/evo8-linux/tree/main/src/evo8/data) | Config de PipeWire (`evo8-mezcla.conf`: el micrófono virtual), servicios de systemd, regla udev, entrada del menú e ícono |
 | [`packaging/arch/`](https://github.com/wh01s17/evo8-linux/tree/main/packaging/arch) | El PKGBUILD |
 | [`docs/`](https://github.com/wh01s17/evo8-linux/tree/main/docs) | El protocolo USB de la EVO 8 (`protocolo-usb.md`) y las imágenes de este README |
