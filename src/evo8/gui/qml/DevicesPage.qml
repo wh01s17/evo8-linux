@@ -8,7 +8,7 @@ import "format.js" as F
 ScrollView {
     id: page
     clip: true
-    contentWidth: Math.max(availableWidth, 760)
+    contentWidth: availableWidth
 
     readonly property var m: mixer.model
     readonly property var reaper: m.reaper || ({ open: false, count: 0, mics: {}, evo: [0, 0, 0, 0] })
@@ -48,6 +48,7 @@ ScrollView {
         property string glyph: ""
         property color tint: Theme.accent
         property alias text: nameText.text
+        id: name
         spacing: 10
         Text {
             width: 22
@@ -58,6 +59,8 @@ ScrollView {
         }
         Text {
             id: nameText
+            width: Math.min(implicitWidth, name.width - 32)
+            elide: Text.ElideRight
             anchors.verticalCenter: parent.verticalCenter
             color: Theme.foreground
             font.family: Theme.font
@@ -111,13 +114,16 @@ ScrollView {
 
         Item { width: 1; height: 8 }
         Row {
-            width: page.contentWidth
+            id: lists
+            // Each list scrolls by itself under its title.
+            readonly property real listHeight: Math.max(200, page.availableHeight - y - 24)
+            width: page.contentWidth - 8        // the bar's margin
             spacing: 24
 
             // ---- microphones ----
             Column {
                 id: micList
-                width: (parent.width - parent.spacing) * 0.55
+                width: Math.floor((parent.width - parent.spacing) * 0.55)
                 spacing: 8
 
                 Title { text: "MICRÓFONOS" }
@@ -125,98 +131,114 @@ ScrollView {
                     visible: page.m.mics.length === 0
                     text: "No hay otros micrófonos conectados."
                 }
-                Repeater {
-                    model: page.m.mics
-                    Rectangle {
-                        id: mic
-                        objectName: "mic"
-                        required property var modelData
-                        readonly property bool wanted: page.chosen.indexOf(modelData.name) >= 0
-                        readonly property int input: page.reaper.mics[modelData.name] || 0
-                        readonly property string meter: (page.m.micMeters || ({}))[modelData.name] || ""
-                        readonly property var peaks: meter && mixer.meters ? mixer.meters[meter] : null
-                        readonly property var clips: meter && mixer.clips ? mixer.clips[meter] : null
-                        width: micList.width
-                        height: micColumn.implicitHeight + 20
-                        radius: Theme.radius
-                        color: Theme.alpha(Theme.foreground, 0.04)
-                        border.width: wanted ? 1 : 0
-                        border.color: Theme.alpha(Theme.accent, 0.7)
-
-                        Column {
-                            id: micColumn
-                            x: 12
-                            y: 10
-                            width: parent.width - 24
-                            spacing: 8
-                            Item {
-                                width: parent.width
-                                height: 24
-                                Name {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    glyph: mic.modelData.bluetooth ? "󰂯" : "󰍬"
-                                    text: mic.modelData.label
-                                }
-                                Pill {
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    label: "SILENCIO"
-                                    onColor: Theme.urgent
-                                    on: mic.modelData.mute
-                                    tip: "Silenciar este micrófono en todos los programas"
-                                    onClicked: mixer.setMicMute(mic.modelData.name, !on)
-                                }
-                            }
-                            Level {
-                                width: parent.width
-                                label: "VOL"
-                                editable: false
-                                text: F.percent(mic.modelData.volume)
-                                slider.maximum: 1.5
-                                slider.standard: 1
-                                slider.value: mic.modelData.volume
-                                onMoved: function(v) { mixer.setMicVolume(mic.modelData.name, v) }
-                            }
-                            // Signal coming in; red when it clips.
+                ScrollList {
+                    objectName: "micsScroll"
+                    width: parent.width
+                    height: Math.min(contentHeight, lists.listHeight)
+                    contentHeight: micCards.implicitHeight
+                    Column {
+                        id: micCards
+                        width: parent.width
+                        spacing: 8
+                        Repeater {
+                            model: page.m.mics
                             Rectangle {
-                                visible: mic.meter !== ""
-                                width: parent.width
-                                height: 4
-                                color: Theme.alpha(Theme.foreground, 0.1)
-                                Rectangle {
-                                    height: parent.height
-                                    width: parent.width * F.meterLevel(mic.peaks ? Math.max(mic.peaks[0], mic.peaks[1]) : 0)
-                                    color: mic.clips && (mic.clips[0] || mic.clips[1]) ? Theme.urgent : Theme.foreground
-                                }
-                            }
-                            Row {
-                                spacing: 10
-                                Toggle {
-                                    objectName: "micReaper"
-                                    checked: mic.wanted
-                                    tip: "Darle a este micrófono su propia entrada en REAPER"
-                                    onToggled: mixer.setMicReaper(mic.modelData.name, !mic.wanted)
-                                }
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: "Grabar en REAPER"
-                                    color: Theme.foreground
-                                    font.family: Theme.font
-                                    font.pixelSize: Theme.caption
-                                    font.bold: true
-                                }
-                                Text {
-                                    objectName: "micStatus"
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: mic.input ? "→ entrada " + mic.input
-                                        : !mic.wanted ? ""
-                                        : !page.reaper.open ? "→ se conecta al abrir REAPER"
-                                        : "→ faltan entradas: pon " + page.inputsNeeded + " en REAPER"
-                                    color: mic.wanted && page.reaper.open && !mic.input ? Theme.urgent
-                                         : mic.wanted ? Theme.accent : Theme.dim
-                                    font.family: Theme.font
-                                    font.pixelSize: Theme.caption
-                                    font.bold: mic.wanted
+                                id: mic
+                                objectName: "mic"
+                                required property var modelData
+                                readonly property bool wanted: page.chosen.indexOf(modelData.name) >= 0
+                                readonly property int input: page.reaper.mics[modelData.name] || 0
+                                readonly property string meter: (page.m.micMeters || ({}))[modelData.name] || ""
+                                readonly property var peaks: meter && mixer.meters ? mixer.meters[meter] : null
+                                readonly property var clips: meter && mixer.clips ? mixer.clips[meter] : null
+                                width: micList.width
+                                height: micColumn.implicitHeight + 20
+                                radius: Theme.radius
+                                color: Theme.alpha(Theme.foreground, 0.04)
+                                border.width: wanted ? 1 : 0
+                                border.color: Theme.alpha(Theme.accent, 0.7)
+
+                                Column {
+                                    id: micColumn
+                                    x: 12
+                                    y: 10
+                                    width: parent.width - 24
+                                    spacing: 8
+                                    Item {
+                                        width: parent.width
+                                        height: 24
+                                        Name {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            glyph: mic.modelData.bluetooth ? "󰂯" : "󰍬"
+                                            anchors.left: parent.left
+                                            anchors.right: micMute.left
+                                            text: mic.modelData.label
+                                        }
+                                        Pill {
+                                            id: micMute
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            label: "SILENCIO"
+                                            onColor: Theme.urgent
+                                            on: mic.modelData.mute
+                                            tip: "Silenciar este micrófono en todos los programas"
+                                            onClicked: mixer.setMicMute(mic.modelData.name, !on)
+                                        }
+                                    }
+                                    Level {
+                                        width: parent.width
+                                        label: "VOL"
+                                        editable: false
+                                        text: F.percent(mic.modelData.volume)
+                                        slider.maximum: 1.5
+                                        slider.standard: 1
+                                        slider.value: mic.modelData.volume
+                                        onMoved: function(v) { mixer.setMicVolume(mic.modelData.name, v) }
+                                    }
+                                    // Signal coming in; red when it clips.
+                                    Rectangle {
+                                        visible: mic.meter !== ""
+                                        width: parent.width
+                                        height: 4
+                                        color: Theme.alpha(Theme.foreground, 0.1)
+                                        Rectangle {
+                                            height: parent.height
+                                            width: parent.width * F.meterLevel(mic.peaks ? Math.max(mic.peaks[0], mic.peaks[1]) : 0)
+                                            color: mic.clips && (mic.clips[0] || mic.clips[1]) ? Theme.urgent : Theme.foreground
+                                        }
+                                    }
+                                    Row {
+                                        spacing: 10
+                                        Toggle {
+                                            objectName: "micReaper"
+                                            checked: mic.wanted
+                                            tip: "Darle a este micrófono su propia entrada en REAPER"
+                                            onToggled: mixer.setMicReaper(mic.modelData.name, !mic.wanted)
+                                        }
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: "Grabar en REAPER"
+                                            color: Theme.foreground
+                                            font.family: Theme.font
+                                            font.pixelSize: Theme.caption
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            objectName: "micStatus"
+                                            width: Math.min(implicitWidth, micColumn.width - x)
+                                            elide: Text.ElideRight
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: mic.input ? "→ entrada " + mic.input
+                                                : !mic.wanted ? ""
+                                                : !page.reaper.open ? "→ se conecta al abrir REAPER"
+                                                : "→ faltan entradas: pon " + page.inputsNeeded + " en REAPER"
+                                            color: mic.wanted && page.reaper.open && !mic.input ? Theme.urgent
+                                                 : mic.wanted ? Theme.accent : Theme.dim
+                                            font.family: Theme.font
+                                            font.pixelSize: Theme.caption
+                                            font.bold: mic.wanted
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -227,73 +249,87 @@ ScrollView {
             // ---- where the apps are heard ----
             Column {
                 id: speakerList
-                width: (parent.width - parent.spacing) * 0.45
+                width: Math.floor((parent.width - parent.spacing) * 0.45)
                 spacing: 8
 
                 Title { text: "DÓNDE SE OYEN LAS APPS" }
-                Repeater {
-                    model: page.m.speakers
-                    Rectangle {
-                        id: speaker
-                        objectName: "speaker"
-                        required property var modelData
-                        width: speakerList.width
-                        height: speakerColumn.implicitHeight + 20
-                        radius: Theme.radius
-                        color: Theme.alpha(Theme.foreground, modelData.current ? 0.08 : 0.04)
-                        border.width: modelData.current ? 1 : 0
-                        border.color: Theme.accent
+                ScrollList {
+                    objectName: "speakersScroll"
+                    width: parent.width
+                    height: Math.min(contentHeight, lists.listHeight)
+                    contentHeight: speakerCards.implicitHeight
+                    Column {
+                        id: speakerCards
+                        width: parent.width
+                        spacing: 8
+                        Repeater {
+                            model: page.m.speakers
+                            Rectangle {
+                                id: speaker
+                                objectName: "speaker"
+                                required property var modelData
+                                width: speakerList.width
+                                height: speakerColumn.implicitHeight + 20
+                                radius: Theme.radius
+                                color: Theme.alpha(Theme.foreground, modelData.current ? 0.08 : 0.04)
+                                border.width: modelData.current ? 1 : 0
+                                border.color: Theme.accent
 
-                        Column {
-                            id: speakerColumn
-                            x: 12
-                            y: 10
-                            width: parent.width - 24
-                            spacing: 8
-                            Item {
-                                width: parent.width
-                                height: 24
-                                Name {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    glyph: speaker.modelData.bluetooth ? "󰂯" : speaker.modelData.evo ? "󰋋" : "󰓃"
-                                    tint: speaker.modelData.current ? Theme.accent : Theme.dim
-                                    text: speaker.modelData.label
-                                }
-                                Pill {
-                                    objectName: "useSpeaker"
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    label: speaker.modelData.current ? "SE OYEN AQUÍ" : "OÍR AQUÍ"
-                                    on: speaker.modelData.current
-                                    tip: on ? "" : "Pasar el sonido de las apps a esta salida"
-                                    onClicked: if (!on) mixer.useSpeaker(speaker.modelData.name)
-                                }
-                            }
-                            Note {
-                                visible: speaker.modelData.evo
-                                width: parent.width
-                                text: "Sus volúmenes están en ENTRADAS Y SALIDAS."
-                            }
-                            Row {
-                                visible: !speaker.modelData.evo
-                                width: parent.width
-                                spacing: 10
-                                Level {
-                                    width: parent.width - speakerMute.width - parent.spacing
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    label: "VOL"
-                                    editable: false
-                                    text: F.percent(speaker.modelData.volume)
-                                    slider.value: speaker.modelData.volume
-                                    onMoved: function(v) { mixer.setSpeakerVolume(speaker.modelData.name, v) }
-                                }
-                                Pill {
-                                    id: speakerMute
-                                    label: "SILENCIO"
-                                    onColor: Theme.urgent
-                                    on: speaker.modelData.mute
-                                    tip: "Silenciar esta salida"
-                                    onClicked: mixer.setSpeakerMute(speaker.modelData.name, !on)
+                                Column {
+                                    id: speakerColumn
+                                    x: 12
+                                    y: 10
+                                    width: parent.width - 24
+                                    spacing: 8
+                                    Item {
+                                        width: parent.width
+                                        height: 24
+                                        Name {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            glyph: speaker.modelData.bluetooth ? "󰂯" : speaker.modelData.evo ? "󰋋" : "󰓃"
+                                            tint: speaker.modelData.current ? Theme.accent : Theme.dim
+                                            anchors.left: parent.left
+                                            anchors.right: useButton.left
+                                            text: speaker.modelData.label
+                                        }
+                                        Pill {
+                                            id: useButton
+                                            objectName: "useSpeaker"
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            label: speaker.modelData.current ? "SE OYEN AQUÍ" : "OÍR AQUÍ"
+                                            on: speaker.modelData.current
+                                            tip: on ? "" : "Pasar el sonido de las apps a esta salida"
+                                            onClicked: if (!on) mixer.useSpeaker(speaker.modelData.name)
+                                        }
+                                    }
+                                    Note {
+                                        visible: speaker.modelData.evo
+                                        width: parent.width
+                                        text: "Sus volúmenes están en ENTRADAS Y SALIDAS."
+                                    }
+                                    Row {
+                                        visible: !speaker.modelData.evo
+                                        width: parent.width
+                                        spacing: 10
+                                        Level {
+                                            width: parent.width - speakerMute.width - parent.spacing
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            label: "VOL"
+                                            editable: false
+                                            text: F.percent(speaker.modelData.volume)
+                                            slider.value: speaker.modelData.volume
+                                            onMoved: function(v) { mixer.setSpeakerVolume(speaker.modelData.name, v) }
+                                        }
+                                        Pill {
+                                            id: speakerMute
+                                            label: "SILENCIO"
+                                            onColor: Theme.urgent
+                                            on: speaker.modelData.mute
+                                            tip: "Silenciar esta salida"
+                                            onClicked: mixer.setSpeakerMute(speaker.modelData.name, !on)
+                                        }
+                                    }
                                 }
                             }
                         }

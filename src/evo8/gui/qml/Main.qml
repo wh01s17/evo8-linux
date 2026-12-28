@@ -23,6 +23,8 @@ ApplicationWindow {
     // devices, and about.
     readonly property bool mezclaOn: m.mezclaService === "on" || m.mezclaService === "legacy"
 
+    readonly property bool tightTabs: width < 860     // all five in sight
+
     component Tab: Text {
         id: tab
         property int index: 0
@@ -32,7 +34,7 @@ ApplicationWindow {
         font.family: Theme.font
         font.pixelSize: Theme.body
         font.bold: window.page === index
-        font.letterSpacing: 1.2
+        font.letterSpacing: window.tightTabs ? 0 : 1.2
         Rectangle {
             anchors.top: parent.bottom
             anchors.topMargin: 4
@@ -114,7 +116,7 @@ ApplicationWindow {
         Row {
             Layout.fillWidth: true
             Layout.bottomMargin: 4
-            spacing: 28
+            spacing: window.tightTabs ? 18 : 28
             Tab { index: 0; text: "APPS Y LLAMADAS" }
             Tab { index: 1; text: "MICRÓFONO VIRTUAL"; lit: window.mezclaOn }
             Tab { index: 2; text: "ENTRADAS Y SALIDAS" }

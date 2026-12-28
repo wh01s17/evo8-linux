@@ -87,6 +87,8 @@ Item {
     property real faderHeight: Theme.faderHeight
     // Everything but the fader, summed from the other children (the
     // column's own height includes the fader: that would be a binding loop).
+    // A narrow strip's texts would touch the input icon beside them.
+    readonly property real textOffset: iconInput < 0 || width >= 116 ? 0 : subtitle === "" && width >= 96 ? 0 : 7
     readonly property real chromeHeight: {
         var h = 16, n = 0
         for (var i = 0; i < column.children.length; i++) {
@@ -213,8 +215,7 @@ Item {
                 // Room for the ✕, and the same on the left to stay centred.
                 width: parent.width - (strip.removeVisible ? 36 : 0)
                 anchors.horizontalCenter: parent.horizontalCenter
-                // A narrow strip's title would touch the input icon beside it.
-                anchors.horizontalCenterOffset: strip.iconInput >= 0 && strip.width < Theme.stripWidth ? 6 : 0
+                anchors.horizontalCenterOffset: strip.textOffset
                 horizontalAlignment: Text.AlignHCenter
                 text: strip.title
                 color: Theme.foreground
@@ -222,9 +223,13 @@ Item {
                 font.pixelSize: Theme.body
                 font.bold: true
                 elide: Text.ElideRight
+                HoverHandler { id: nameHover }
+                Tip { visible: nameHover.hovered && parent.truncated; text: strip.title }
             }
             Text {
-                width: parent.width
+                width: parent.width + 8     // into the margins: "a la salida" whole
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.horizontalCenterOffset: strip.textOffset
                 horizontalAlignment: Text.AlignHCenter
                 text: strip.subtitle === "" ? " " : strip.subtitle
                 color: Theme.dim

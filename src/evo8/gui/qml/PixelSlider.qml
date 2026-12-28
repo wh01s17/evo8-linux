@@ -2,7 +2,8 @@ import QtQuick
 import "."
 
 // Segmented horizontal slider: a row of square cells lit up to the value, with
-// a square handle. Turned -90° it is the strips' fader. Drag, click or scroll;
+// a square handle. Turned -90° it is the strips' fader. Drag, click or scroll
+// (not inside something that scrolls: there the wheel only scrolls);
 // double click goes back to `standard` (when set); right click asks for mute
 // (`rightClicked`).
 Item {
@@ -24,6 +25,13 @@ Item {
     readonly property int cells: Math.max(4, Math.floor((width - cell) / (cell + 2)))
     readonly property real ratio: maximum > minimum
         ? Math.max(0, Math.min(1, (value - minimum) / (maximum - minimum))) : 0
+
+    // Going down a page must not change the volumes under the mouse.
+    function insideScroll() {
+        for (var p = parent; p; p = p.parent)
+            if (p.flickableDirection !== undefined && p.contentHeight > p.height + 0.5) return true
+        return false
+    }
 
     function valueAt(x) {
         var r = Math.max(0, Math.min(1, (x - cell / 2) / Math.max(1, width - cell)))
@@ -77,6 +85,7 @@ Item {
             if (pressed && (m.buttons & Qt.LeftButton)) root.moved(root.valueAt(m.x - 4))
         }
         onWheel: function(w) {
+            if (root.insideScroll()) { w.accepted = false; return }
             var s = root.step > 0 ? root.step : (root.maximum - root.minimum) / 100
             var v = root.value + (w.angleDelta.y > 0 ? s : -s)
             root.moved(Math.max(root.minimum, Math.min(root.maximum, v)))

@@ -14,8 +14,9 @@ ScrollView {
 
     property int view: 0
     onViewChanged: contentItem.contentY = 0
-    // In a narrow window it scrolls sideways: the outputs are the last strips.
-    contentWidth: Math.max(availableWidth, 1020)
+    contentWidth: Math.max(availableWidth, 670)
+    // In a narrow window the actions go on top of the diagram, not beside it.
+    readonly property bool narrow: availableWidth < 930
 
     readonly property var m: mixer.model
     readonly property var hw: mixer.hardware
@@ -57,9 +58,8 @@ ScrollView {
         id: btn
         property string text: ""
         property bool primary: false
-        property bool fill: false
         signal clicked()
-        width: fill ? parent.width : label.implicitWidth + 24
+        width: label.implicitWidth + 24
         height: label.implicitHeight + 12
         radius: Theme.radius
         opacity: enabled ? 1 : 0.4
@@ -94,7 +94,7 @@ ScrollView {
     }
 
     // Main area fills the visible window; "Avanzado" opens below it.
-    readonly property real mainHeight: Math.max(460, page.availableHeight - 40)
+    readonly property real mainHeight: Math.max(460, availableHeight - (view === 1 ? 48 : 0))
 
     Column {
         width: page.contentWidth
@@ -102,13 +102,12 @@ ScrollView {
 
         Item {
             width: parent.width
-            height: page.mainHeight
+            height: page.narrow ? side.implicitHeight + 16 + 480 : page.mainHeight
 
             // ---- left: actions and inputs ----
             Column {
                 id: side
-                width: 340
-                height: parent.height
+                width: page.narrow ? parent.width : Math.min(340, page.contentWidth - 710)
                 spacing: 14
 
                 Text {
@@ -119,24 +118,26 @@ ScrollView {
                     font.family: Theme.font
                     font.pixelSize: Theme.caption
                 }
-                Column {
-                    width: parent.width
+                Grid {
+                    id: actions
+                    columns: page.narrow ? 3 : 1
                     spacing: 8
+                    readonly property real buttonWidth: page.narrow ? (side.width - 16) / 3 : side.width
                     Button {
-                        fill: true
+                        width: actions.buttonWidth
                         text: "Leer de la EVO"
                         enabled: !page.hw.busy
                         onClicked: mixer.hwRead()
                     }
                     Button {
-                        fill: true
-                        text: page.hasPending ? "Aplicar a la EVO (cambios pendientes)" : "Aplicar a la EVO"
+                        width: actions.buttonWidth
+                        text: page.hasPending && width > 270 ? "Aplicar a la EVO (cambios pendientes)" : "Aplicar a la EVO"
                         primary: true
                         enabled: !page.hw.busy && page.hasPending
                         onClicked: mixer.hwApply()
                     }
                     Button {
-                        fill: true
+                        width: actions.buttonWidth
                         text: "Descartar cambios"
                         enabled: !page.hw.busy && page.hasPending
                         onClicked: mixer.hwDiscard()
@@ -157,6 +158,7 @@ ScrollView {
 
             Rectangle {
                 id: split
+                visible: !page.narrow
                 x: side.width + 20
                 width: 1
                 height: parent.height
@@ -165,8 +167,8 @@ ScrollView {
 
             Segments {
                 id: views
-                anchors.left: split.right
-                anchors.leftMargin: 20
+                x: page.narrow ? 0 : split.x + 21
+                y: page.narrow ? side.implicitHeight + 16 : 0
                 options: ["Diagrama", "Mezcla fina"]
                 current: page.view
                 onPicked: function(i) { page.view = i }
@@ -254,7 +256,11 @@ ScrollView {
             }
 
 
-                SectionTitle { text: "CUÁNTO DE CADA FUENTE LLEGA A LA SALIDA · LAS ENTRADAS, SIN PASAR POR EL PC Y SIN LATENCIA" }
+                SectionTitle {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    text: "CUÁNTO DE CADA FUENTE LLEGA A LA SALIDA · LAS ENTRADAS, SIN PASAR POR EL PC Y SIN LATENCIA"
+                }
 
                 // Which headphone mix the strips below edit: one joined control.
                 Row {
@@ -279,7 +285,7 @@ ScrollView {
                 // Shortcuts: they only stage changes for the headphones being
                 // edited; nothing reaches the EVO until "Aplicar".
                 Row {
-                    spacing: 14
+                    spacing: 10
                     // Inputs 1-4 are mono and go to both sides; the PC pairs
                     // (rows 4-9) are stereo: left on left, right on right. Their
                     // cross-feed sums L+R and clips loud playback.
@@ -364,7 +370,7 @@ ScrollView {
                 Text {
                     id: hint
                     width: parent.width
-                    elide: Text.ElideRight
+                    wrapMode: Text.WordWrap
                     text: page.hw.mix
                         ? "Fader abajo del todo o 󰝟 = no oír esa fuente. Los cambios llegan a la EVO al pulsar «Aplicar a la EVO»."
                         : "Pulsa «Leer de la EVO» para ver y cambiar estos valores."
@@ -427,12 +433,15 @@ ScrollView {
                 spacing: 8
                 SectionTitle { text: "LOOP-BACK · LO QUE LLEGA A LA CAPTURA 5-6" }
                 Text {
+                    width: page.contentWidth
+                    wrapMode: Text.WordWrap
                     text: "Solo para programas que graban desde una entrada de la EVO (OBS, etc.). Si usas la Mezcla como micrófono, déjalo en PC 5-6."
                     color: Theme.dim
                     font.family: Theme.font
                     font.pixelSize: Theme.caption
                 }
-                Row {
+                Flow {
+                    width: page.contentWidth
                     spacing: 8
                     Repeater {
                         model: page.loopbackOptions
@@ -488,6 +497,8 @@ ScrollView {
                 spacing: 8
                 SectionTitle { text: "MATRIZ COMPLETA · dB por entrada y salida (izquierda del todo = apagado)" }
                 Grid {
+                    id: matrix
+                    readonly property real cellWidth: Math.min(170, (page.contentWidth - 60) / page.outputs.length - 14)
                     columns: page.outputs.length + 1
                     columnSpacing: 14
                     rowSpacing: 6
@@ -496,7 +507,7 @@ ScrollView {
                     Item { width: 60; height: 1 }
                     Repeater {
                         model: page.outputs
-                        SectionTitle { required property var modelData; text: modelData; width: 170 }
+                        SectionTitle { required property var modelData; text: modelData; width: matrix.cellWidth }
                     }
 
                     Repeater {
@@ -508,7 +519,7 @@ ScrollView {
                             readonly property int col: index % (page.outputs.length + 1) - 1
                             readonly property var db: col >= 0 ? page.cellValue(row, col) : null
                             readonly property bool isPending: col >= 0 && page.pending[row + "," + col] !== undefined
-                            width: col < 0 ? 60 : 170
+                            width: col < 0 ? 60 : matrix.cellWidth
                             height: 24
 
                             Text {
@@ -525,7 +536,7 @@ ScrollView {
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 8
                                 PixelSlider {
-                                    width: 120
+                                    width: cell.width - 50
                                     enabled: !page.hw.busy && cell.db !== null
                                     minimum: page.offPosition
                                     maximum: 0

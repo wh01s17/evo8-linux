@@ -10,7 +10,7 @@ import "format.js" as F
 ScrollView {
     id: page
     clip: true
-    ScrollBar.vertical.policy: ScrollBar.AlwaysOff
+    contentWidth: Math.max(availableWidth, gapsFor(shareBeside) + unitsFor(shareBeside) * unit)
 
     readonly property var m: mixer.model
     readonly property var meters: mixer.meters
@@ -106,12 +106,20 @@ ScrollView {
     }
 
     // Strip width: fills the window, but these few strips never grow huge.
-    readonly property int nGroups: 4
     readonly property bool addVisible: addable.length > 0 || addNote !== ""
-    readonly property real units: members.length + micMembers.length + (addVisible ? 0.6 : 0) + 1 + 1.9 + 1.3
-    readonly property real unit: Math.min(Theme.stripWidth * 1.7, Math.max(Theme.stripWidth,
-        (availableWidth - (2 * nGroups - 2) * 14 - (nGroups - 1) - 6 - 4) / units))
-    readonly property real faderHeight: Math.max(140, availableHeight - 30 - header.height - 14
+    // In a narrow window the list of apps goes below, so that the Mezcla's own
+    // strip never ends up out of sight.
+    readonly property bool shareBeside: unitFor(true) >= Theme.stripWidth
+    readonly property int inputStripCount: members.length + micMembers.length
+    function gapsFor(share) {
+        return Math.max(0, inputStripCount + (addVisible ? 1 : 0) - 1) * 6 + (share ? 5 : 4) * 14 + 2 + 4
+    }
+    function unitsFor(share) {
+        return inputStripCount + (addVisible ? 0.6 : 0) + 1 + (share ? 1.9 : 0) + 1.3
+    }
+    function unitFor(share) { return (availableWidth - gapsFor(share)) / unitsFor(share) }
+    readonly property real unit: Math.min(Theme.stripWidth * 1.7, Math.max(Theme.stripWidth, unitFor(shareBeside)))
+    readonly property real faderHeight: Math.max(140, availableHeight - 30 - header.height - 14 - (shareBeside ? 0 : 70)
                                                  - Math.max(compStrip.chromeHeight, masterStrip.chromeHeight))
 
     Column {
@@ -410,6 +418,7 @@ ScrollView {
 
                 // ---- which apps play through Compartido ----
                 StripGroup {
+                    visible: page.shareBeside
                     title: "APPS A COMPARTIDO"
                     AppShare { streams: page.m.streams; unit: page.unit; height: compStrip.height }
                 }
@@ -426,7 +435,7 @@ ScrollView {
                         readonly property var mz: page.m.mezcla
                         master: true
                         title: "MEZCLA"
-                        subtitle: "lo que reciben las apps"
+                        subtitle: "hacia las apps"
                         faderTip: "Volumen del micrófono virtual: lo que reciben las apps"
                         faderEnabled: !!mz
                         standard: page.standardVolume
@@ -445,6 +454,13 @@ ScrollView {
                     }
                 }
             }
+        }
+
+        StripGroup {
+            x: 2
+            visible: page.ready && !page.shareBeside
+            title: "APPS A COMPARTIDO"
+            AppShare { streams: page.m.streams; width: page.availableWidth - 4 }
         }
     }
 }

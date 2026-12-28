@@ -11,7 +11,6 @@ import "format.js" as F
 ScrollView {
     id: page
     clip: true
-    ScrollBar.vertical.policy: ScrollBar.AlwaysOff
 
     readonly property var m: mixer.model
     readonly property var meters: mixer.meters
@@ -57,16 +56,19 @@ ScrollView {
     // dividers, shared by every strip (profiles count 1.9). The outputs and the
     // profiles stop shrinking first, to keep their texts whole; the rest share
     // what is left. When that is under minUnit (a browser alone can open ten
-    // streams) the apps take one more row, rather than scroll sideways.
+    // streams) the apps take one more row, rather than scroll sideways, and in
+    // a narrow window the profiles go below.
     readonly property int nInputs: 4
     readonly property int nApps: m.streams.length
     readonly property bool showProfiles: m.cards.length > 0
-    readonly property int nGroups: 2 + (nApps > 0 ? 1 : 0) + (showProfiles ? 1 : 0)
     readonly property int minUnit: 88
     readonly property int minOutputUnit: 116    // its title and "sale por …"
-    readonly property real profileUnits: showProfiles ? 1.9 : 0
-    function unitFor(columns) {
+    readonly property bool profilesBeside: showProfiles && unitFor(Math.min(1, nApps), true) >= minUnit
+    readonly property bool profilesBelow: showProfiles && !profilesBeside
+    function unitFor(columns, profiles) {
         var outs = outputGroups.length
+        var profileUnits = profiles ? 1.9 : 0
+        var nGroups = 2 + (nApps > 0 ? 1 : 0) + (profiles ? 1 : 0)
         var gaps = (nInputs - 1) + Math.max(0, columns - 1) + Math.max(0, outs - 1)
         var room = availableWidth - (2 * nGroups - 2) * 14 - (nGroups - 1) - gaps * 6 - 4
         var strips = nInputs + columns
@@ -79,19 +81,20 @@ ScrollView {
     }
     readonly property int appRows: {
         var rows = 1
-        while (rows < nApps && unitFor(Math.ceil(nApps / rows)) < minUnit) rows++
+        while (rows < nApps && unitFor(Math.ceil(nApps / rows), profilesBeside) < minUnit) rows++
         return rows
     }
     readonly property int appColumns: Math.ceil(nApps / appRows)
-    readonly property real unit: Math.max(minUnit, unitFor(appColumns))
+    readonly property real unit: Math.max(minUnit, unitFor(appColumns, profilesBeside))
     // Fader height that fills the window below the group titles; the input
     // strips (MONITOR below) are the tallest.
-    readonly property real faderHeight: Math.max(140, availableHeight - 30
-        - inputChrome)
+    readonly property real faderHeight: Math.max(140, availableHeight - 30 - inputChrome
+        - (profilesBelow ? 70 : 0))     // so that they peek in
+    readonly property real stripHeight: faderHeight + inputChrome
     readonly property real inputChrome: inputs.count > 0 && inputs.itemAt(0) ? inputs.itemAt(0).chromeHeight : 330
     // In several rows, the apps share the height of an input strip.
     readonly property real appFaderHeight: appRows === 1 ? faderHeight
-        : Math.max(80, (faderHeight + inputChrome - (appRows - 1) * 6) / appRows
+        : Math.max(80, (stripHeight - (appRows - 1) * 6) / appRows
                    - (apps.count > 0 && apps.itemAt(0) ? apps.itemAt(0).chromeHeight : 120))
 
     function groupVolume(channels) {
@@ -102,7 +105,17 @@ ScrollView {
 
     Item {
         implicitWidth: Math.max(page.availableWidth, consoleRow.implicitWidth)
-        implicitHeight: consoleRow.implicitHeight
+        implicitHeight: consoleRow.implicitHeight + (page.profilesBelow ? below.implicitHeight + 18 : 0)
+
+        StripGroup {
+            id: below
+            visible: page.profilesBelow
+            x: 2
+            y: consoleRow.implicitHeight + 18
+            title: "PERFILES"
+            tip: "Cómo usa el sistema cada tarjeta de sonido: elige una opción"
+            CardProfiles { cards: page.profilesBelow ? page.m.cards : []; width: page.availableWidth - 4 }
+        }
 
         Row {
             id: consoleRow
@@ -153,39 +166,46 @@ ScrollView {
                 }
             }
 
-            Divider { height: page.availableHeight - 8; visible: page.nApps > 0 }
+            Divider { height: page.stripHeight + 22; visible: page.nApps > 0 }
 
             // ---- apps ----
             StripGroup {
                 visible: page.nApps > 0
                 title: "APPS"
-                Grid {
-                    columns: Math.max(1, page.appColumns)
-                    spacing: 6
-                    Repeater {
-                        id: apps
-                        model: page.m.streams
-                        Strip {
-                            unit: page.unit
-                            faderHeight: page.appFaderHeight
-                            required property var modelData
-                            title: modelData.label
-                            subtitle: modelData.shared ? "por Compartido" : "a la salida"
-                            compact: true
-                            faderTip: "Volumen de esta app"
-                            maximum: 1.5
-                            standard: page.standardVolume
-                            value: modelData.volume
-                            valueText: F.percent(modelData.volume)
-                            muted: modelData.mute
-                            onMoved: function(v) { mixer.setStreamVolume(modelData.index, v) }
-                            onMuteToggled: mixer.toggleStreamMute(modelData.index)
+                ScrollList {
+                    objectName: "appsScroll"
+                    width: appGrid.implicitWidth
+                    height: Math.min(contentHeight, page.stripHeight)
+                    contentHeight: appGrid.implicitHeight
+                    Grid {
+                        id: appGrid
+                        columns: Math.max(1, page.appColumns)
+                        spacing: 6
+                        Repeater {
+                            id: apps
+                            model: page.m.streams
+                            Strip {
+                                unit: page.unit
+                                faderHeight: page.appFaderHeight
+                                required property var modelData
+                                title: modelData.label
+                                subtitle: modelData.shared ? "por Compartido" : "a la salida"
+                                compact: true
+                                faderTip: "Volumen de esta app"
+                                maximum: 1.5
+                                standard: page.standardVolume
+                                value: modelData.volume
+                                valueText: F.percent(modelData.volume)
+                                muted: modelData.mute
+                                onMoved: function(v) { mixer.setStreamVolume(modelData.index, v) }
+                                onMuteToggled: mixer.toggleStreamMute(modelData.index)
+                            }
                         }
                     }
                 }
             }
 
-            Divider { height: page.availableHeight - 8 }
+            Divider { height: page.stripHeight + 22 }
 
             // ---- selected output ----
             StripGroup {
@@ -213,14 +233,18 @@ ScrollView {
                 }
             }
 
-            Divider { height: page.availableHeight - 8; visible: page.showProfiles }
+            Divider { height: page.stripHeight + 22; visible: page.profilesBeside }
 
             // ---- card profiles ----
             StripGroup {
-                visible: page.showProfiles
+                visible: page.profilesBeside
                 title: "PERFILES"
                 tip: "Cómo usa el sistema cada tarjeta de sonido: elige una opción"
-                CardProfiles { cards: page.m.cards; unit: Math.max(page.unit, Theme.stripWidth) }
+                CardProfiles {
+                    cards: page.m.cards
+                    unit: Math.max(page.unit, Theme.stripWidth)
+                    maxHeight: page.stripHeight      // as tall as an input strip
+                }
             }
         }
     }

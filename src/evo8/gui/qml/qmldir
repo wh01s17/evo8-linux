@@ -19,6 +19,7 @@ AppShare 1.0 AppShare.qml
 IoDiagram 1.0 IoDiagram.qml
 HardwarePage 1.0 HardwarePage.qml
 Tip 1.0 Tip.qml
+ScrollList 1.0 ScrollList.qml
 HwMixStrip 1.0 HwMixStrip.qml
 DevicesPage 1.0 DevicesPage.qml
 AboutPage 1.0 AboutPage.qml

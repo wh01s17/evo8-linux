@@ -43,7 +43,7 @@ class MixerWindow(unittest.TestCase):
         env.pop("QT_QPA_PLATFORMTHEME", None)
         result = subprocess.run(
             [sys.executable, "-c", SETUP + textwrap.dedent(body)],
-            env=env, capture_output=True, text=True, timeout=10,
+            env=env, capture_output=True, text=True, timeout=30,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -59,37 +59,117 @@ class MixerWindow(unittest.TestCase):
             raise SystemExit(app.exec())
             """)
 
-    def test_apps_and_calls_fits_across_the_window(self):
-        # Every strip shares the width, whatever plays: no sideways scroll. The
-        # apps that do not fit take more rows, inside the window's height.
-        self.run_window("""
-            from PySide6.QtTest import QTest
+    # What every tab holds on a busy computer, and helpers to look at it.
+    BUSY = """
+        from PySide6.QtCore import QPoint, QPointF
+        from PySide6.QtGui import QWheelEvent
+        from PySide6.QtTest import QTest
 
-            def items(item):
-                yield item
-                for child in item.childItems():
-                    yield from items(child)
+        def items(item):
+            yield item
+            for child in item.childItems():
+                yield from items(child)
 
-            page = next(i for i in items(window.contentItem())
-                        if i.metaObject().className().startswith("SystemPage"))
-            profile = {"name": "pro-audio", "label": "Pro Audio", "hint": ""}
-            card = {"name": "c", "label": "EVO8", "active": "pro-audio", "warning": "", "profiles": [profile]}
-            sink = {"name": "alsa_output.usb-Audient_EVO8", "label": "EVO8", "volumes": [1.0] * 6,
-                    "mute": False, "isPro": True}
-            def app_(i):
-                return {"index": i, "nodeId": i, "label": "Firefox", "volume": 1.0, "mute": False, "shared": False}
+        def named(name):
+            return next(i for i in items(window.contentItem()) if i.objectName() == name and i.isVisible())
+
+        def wheel_down(item, x, y):
+            local = item.mapToItem(window.contentItem(), QPointF(x, y))
+            app.sendEvent(window, QWheelEvent(local, item.mapToGlobal(QPointF(x, y)), QPoint(0, 0), QPoint(0, -120),
+                                              Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                                              Qt.ScrollPhase.NoScrollPhase, False))
+            QTest.qWait(60)
+
+        jobs = []
+        mixer._worker.submit = lambda *job: jobs.append(job)
+        mixer._flush_timer.setInterval(10**6)       # nothing reaches the system
+        mixer._meters.add = lambda spec: None       # nor opens a microphone
+        mixer._meters.remove = lambda name: None
+        profile = {"name": "pro-audio", "label": "Pro Audio", "hint": ""}
+        card = {"name": "c", "label": "EVO8", "active": "pro-audio", "warning": "", "profiles": [profile]}
+        device = {"label": "FIFINE K690 Microphone", "volume": 1.0, "mute": False, "bluetooth": False,
+                  "evo": False, "current": False}
+        def apps_(n):
+            return [{"index": i, "nodeId": i, "label": "Firefox", "volume": 1.0, "mute": False, "shared": False}
+                    for i in range(n)]
+        mixer._update({
+            "streams": apps_(10), "cards": [card] * 12,
+            "sink": {"name": "alsa_output.usb-Audient_EVO8", "label": "EVO8", "volumes": [1.0] * 6,
+                     "mute": False, "isPro": True},
+            "mezclaService": "on", "gains": [1.0] * 10, "mezclaInputs": [1, 2],
+            "mezclaMics": [{"name": "m0", "label": "FIFINE K690"}, None, None, None],
+            "mics": [dict(device, name=f"m{i}") for i in range(6)],
+            "speakers": [dict(device, name=f"s{i}") for i in range(8)]})
+        pages = {i.metaObject().className().split("_QML")[0]: i for i in items(window.contentItem())
+                 if "Page" in i.metaObject().className()}
+        """
+
+    def run_busy(self, body: str) -> None:
+        self.run_window(textwrap.dedent(self.BUSY) + textwrap.dedent(body))
+
+    def test_no_tab_scrolls_sideways(self):
+        self.run_busy("""
+            assert len(pages) == 5, pages
             wrong = []
-            for cards in ([], [card]):
-                for apps, widths in ((3, (1000,)), (8, (1000, 1640)), (10, (1640,))):
-                    mixer._update({"streams": [app_(i) for i in range(apps)], "cards": cards, "sink": sink})
-                    for width in widths:
-                        window.resize(width, 700)
-                        QTest.qWait(30)
-                        need, room = page.property("contentWidth"), page.property("availableWidth")
-                        tall, high = page.property("contentHeight"), page.property("availableHeight")
-                        if need > room + 0.5 or (width == 1640 and tall > high + 0.5):
-                            wrong.append((apps, len(cards), width, need, room, tall, high))
+            for width, height in ((720, 520), (960, 1000), (1640, 640)):
+                window.resize(width, height)
+                QTest.qWait(80)
+                for name, page in pages.items():
+                    need, room = page.property("contentWidth"), page.property("availableWidth")
+                    tall, high = page.property("contentHeight"), page.property("availableHeight")
+                    # At its usual size a tab fits whole: only its lists scroll.
+                    if need > room + 0.5 or (width == 1640 and tall > high + 0.5):
+                        wrong.append((name, width, need, room, tall, high))
             assert not wrong, wrong
+            tabs = [i for i in items(window.contentItem()) if i.property("text") == "ACERCA DE"]
+            window.resize(720, 520)
+            QTest.qWait(80)
+            assert tabs[0].mapToScene(QPointF(tabs[0].width(), 0)).x() <= 720
+            """)
+
+    def test_the_strips_share_the_width_whatever_plays(self):
+        self.run_busy("""
+            page, wrong = pages["SystemPage"], []
+            for cards in ([], [card]):
+                for apps, width in ((0, 1000), (3, 1000), (8, 1640), (9, 1640)):
+                    mixer._update({"streams": apps_(apps), "cards": cards})
+                    window.resize(width, 700)
+                    QTest.qWait(30)
+                    if page.property("contentWidth") > page.property("availableWidth") + 0.5:
+                        wrong.append((apps, len(cards), width))
+            assert not wrong, wrong
+            """)
+
+    def test_a_long_list_scrolls_by_itself(self):
+        self.run_busy("""
+            window.resize(1640, 640)
+            for tab, page, name in ((0, "SystemPage", "profilesScroll"), (3, "DevicesPage", "micsScroll"),
+                                    (3, "DevicesPage", "speakersScroll")):
+                window.setProperty("page", tab)
+                QTest.qWait(100)
+                scroll = named(name)
+                assert scroll.property("scrolls"), name
+                # Over a volume too: going down never changes it.
+                slider = next((i for i in items(scroll) if i.metaObject().className().startswith("PixelSlider")), None)
+                mixer._writes.clear()
+                if slider:
+                    wheel_down(slider, slider.width() / 2, slider.height() / 2)
+                else:
+                    wheel_down(scroll, scroll.width() / 2, scroll.height() / 2)
+                QTest.qWait(150)
+                assert scroll.property("contentY") > 0, name
+                assert not mixer._writes, mixer._writes
+                assert pages[page].property("contentItem").property("contentY") == 0, name
+
+            # Where nothing scrolls, the wheel still moves a fader.
+            window.setProperty("page", 0)
+            QTest.qWait(100)
+            fader = next(i for i in items(pages["SystemPage"])
+                         if i.metaObject().className().startswith("PixelSlider") and i.isVisible())
+            mixer._update({"source": {"name": "evo", "volumes": [1.0] * 6, "mute": False}})
+            QTest.qWait(50)
+            wheel_down(fader, fader.width() / 2, fader.height() / 2)
+            assert mixer._writes
             """)
 
     def test_hover_reaches_the_current_tab(self):
