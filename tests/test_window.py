@@ -93,7 +93,7 @@ class MixerWindow(unittest.TestCase):
             return [{"index": i, "nodeId": i, "label": "Firefox", "volume": 1.0, "mute": False, "shared": False}
                     for i in range(n)]
         mixer._update({
-            "streams": apps_(10), "cards": [card] * 12,
+            "streams": apps_(10), "cards": [card] * 40,
             "sink": {"name": "alsa_output.usb-Audient_EVO8", "label": "EVO8", "volumes": [1.0] * 6,
                      "mute": False, "isPro": True},
             "mezclaService": "on", "gains": [1.0] * 10, "mezclaInputs": [1, 2],

@@ -112,8 +112,8 @@ ApplicationWindow {
             }
         }
 
-        // Second line: the tabs.
-        Row {
+        // Second line: the tabs (two, where a wide font does not fit in one).
+        Flow {
             Layout.fillWidth: true
             Layout.bottomMargin: 4
             spacing: window.tightTabs ? 18 : 28
