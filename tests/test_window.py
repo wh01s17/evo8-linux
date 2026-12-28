@@ -233,3 +233,51 @@ class MixerWindow(unittest.TestCase):
             window.setProperty("page", 0)
             assert mixer._mic_meters == {}
             """)
+
+    def test_other_microphones_can_be_added_to_the_mezcla(self):
+        self.run_window("""
+            from PySide6.QtCore import QObject
+            from PySide6.QtTest import QTest
+
+            def named(root, name):
+                found = [root] if root.objectName() == name else []
+                for child in root.childItems():
+                    found += named(child, name)
+                return found
+
+            jobs = []
+            mixer._worker.submit = lambda *job: jobs.append(job)
+            mixer._flush_timer.setInterval(10**6)       # nothing reaches the system
+            usb = {"name": "alsa_input.usb-K690", "label": "FIFINE K690", "volume": 1.0,
+                   "mute": False, "bluetooth": False}
+            old = {"mics": [usb], "mezclaService": "on", "mezclaInputs": [1, 2], "mezclaMics": [None] * 4,
+                   "gains": [1.0, 1.0, .5, .5, 0.0, 0.0]}
+            mixer._hold.clear()
+            mixer._update(old)
+            window.setProperty("page", 1)
+            QTest.qWait(200)
+            menu = window.findChild(QObject, "addMenu")
+            menu.open()
+            QTest.qWait(200)
+            offered = lambda: [i.property("modelData")["label"] for i in named(menu.property("contentItem"), "addable")]
+            note = lambda: named(menu.property("contentItem"), "addNote")[0].property("text")
+            assert offered() == ["IN 3", "IN 4"] and "apaga y enciende" in note(), (offered(), note())
+
+            mixer._update({"gains": old["gains"] + [0.0] * 4})
+            QTest.qWait(50)
+            assert offered() == ["IN 3", "IN 4", "FIFINE K690"] and note() == "", (offered(), note())
+            named(menu.property("contentItem"), "addable")[2].chosen.emit()
+            assert jobs[-1][0] == "mezcla-mic" and jobs[-1][2:] == (usb["name"], usb["label"], True), jobs
+            QTest.qWait(50)
+            strip, = named(window.contentItem(), "mezclaMic")
+            assert strip.width() > 80 and strip.property("title") == "FIFINE K690"
+            assert offered() == ["IN 3", "IN 4"], offered()
+            strip.moved.emit(0.5)
+            assert mixer.model["gains"][6] == 0.5, mixer.model["gains"]
+            mixer._update({"mics": []})                 # unplugged: still there, and says so
+            QTest.qWait(50)
+            strip, = named(window.contentItem(), "mezclaMic")
+            assert strip.property("subtitle") == "desconectado"
+            strip.removeClicked.emit()
+            assert mixer.model["mezclaMics"] == [None] * 4
+            """)

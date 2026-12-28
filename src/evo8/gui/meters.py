@@ -93,7 +93,8 @@ class Reader:
                 samples.frombytes(data[: len(data) - len(data) % (4 * self.channels)])
                 peaks = self.peaks[:]
                 for c in range(self.channels):
-                    m = max((abs(x) for x in samples[c::self.channels]), default=0.0)
+                    channel = samples[c::self.channels]
+                    m = max(max(channel), -min(channel)) if channel else 0.0
                     if m > peaks[c]:
                         peaks[c] = m
                 self.peaks = peaks

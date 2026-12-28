@@ -112,6 +112,7 @@ un cliente delgado.
 
 ```
 EVO capture AUX0/AUX1 ─► mezcla.entradas (loopback) ─► mezcla.suma FL/FR
+Otro micrófono ─► mezcla.mic1-4 (loopback, async) ─► mezcla.suma FC/LFE/TC/RC
 Apps ─► "Compartido" (sink virtual) ─► mezcla.compartido.escucha ─► salida por defecto
                                    └► mezcla.compartido (loopback) ─► mezcla.suma RL/RR
 mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Mezcla" (fuente mono)
@@ -119,15 +120,29 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
 
 - `mix:Gain 1/2` = entradas 1/2; `mix:Gain 3/4` = Compartido L/R (0.5 = -6 dB);
   `mix:Gain 5/6` = entradas 3/4 (al final, para no cambiar el significado de
-  1-4 ni de lo guardado). El sink es de 6 canales: FL FR = entradas 1-2,
+  1-4 ni de lo guardado). El sink es de 10 canales: FL FR = entradas 1-2,
   RL RR = Compartido, SL SR = entradas 3-4; `mezcla.entradas` captura
   AUX0-AUX3. El builtin `mixer` admite 8 entradas.
 - Entradas en la Mezcla (botón + y ✕, `evoctl mezcla add|remove`): las 4
   están siempre conectadas; la lista va en `state.json` (`inputs`, por
   defecto `[1, 2]`) y las que no están van con ganancia 0. Es solo un cambio
-  de ganancia: instantáneo y sin que la Mezcla desaparezca. Se descartó
-  regenerar la config por fuente (permitiría micrófonos que no son de la
-  EVO) porque reinicia el servicio y las apps pierden el micrófono ~1 s.
+  de ganancia: instantáneo y sin que la Mezcla desaparezca.
+- Otros micrófonos (`mix.set_mic`, `evoctl mezcla add NOMBRE`): un segundo
+  `mixer` (`mics:Gain 1-4`, ganancias 7-10 de `mix.py`) entra por `mix:In 7`, y
+  cuatro puentes `mezcla.mic1-4` llegan a FC LFE TC RC del sink. Elegir uno es
+  cambiar el metadato `target.object` de su puente (por nombre: al volver a
+  enchufarlo WirePlumber lo reconecta). Lugares en `state.json` (`mezclaMics`),
+  niveles por micrófono (`micLevels`).
+  - **`node.async = true` en la salida de esos puentes es imprescindible**: sin
+    eso, un puente sin micrófono (vacío o desenchufado) frena el sumador y la
+    Mezcla entera queda muda. Cuesta un quantum de retardo (medido: 10,67 ms
+    con 512). `mezcla.entradas` no lo lleva: sin la EVO la Mezcla no suena.
+  - Al quitar uno no basta con borrar el destino: con `node.linger` el enlace
+    viejo queda y el micrófono sigue abierto; hay que desconectarlo.
+  - Con la Mezcla encendida, los elegidos se abren siempre que la EVO esté
+    sonando (igual que sus entradas), aunque ninguna app use la Mezcla.
+  - Una config anterior en marcha no tiene los lugares: `gains()` devuelve 6 y
+    la ventana pide apagar y encender.
 - `compL/compR:Delay (s)` = compensación de sincronía (solo hacia la suma).
 - Las posiciones del sink deben ser estándar (FL FR RL RR): con AUX0/AUX1 el
   filter-chain entregaba silencio.
@@ -187,7 +202,7 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   las 4 entradas de la EVO directo (`--channel-map AUX0..3`, **no pasivo**,
   para que se muevan con la Mezcla apagada; **sin** `node.dont-fallback`:
   WirePlumber corta ese stream sobre la fuente ALSA con "defined target not
-  found"), mezcla.suma 4 canales y Mezcla 1 canal (pasivos y con
+  found"), mezcla.suma 10 canales y Mezcla 1 canal (pasivos y con
   `dont-fallback`: apagada no deben caer a otro dispositivo).
 - Hardware: cambios en espera; "Aplicar a la EVO" hace una sola sesión USB y
   relee. El último estado leído se guarda en `state.json` (`hw`).

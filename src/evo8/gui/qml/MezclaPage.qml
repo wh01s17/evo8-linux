@@ -4,8 +4,8 @@ import "."
 import "format.js" as F
 
 // The virtual microphone, and only it: the switch that turns it on or off,
-// then (while on) what goes into it -- the interface inputs chosen with + / ✕,
-// Compartido, which apps play through Compartido -- and the Mezcla master with
+// then (while on) what goes into it -- the interface inputs and other
+// microphones chosen with + / ✕, Compartido, which apps play through Compartido -- and the Mezcla master with
 // its monitor.
 ScrollView {
     id: page
@@ -29,8 +29,38 @@ ScrollView {
         for (var i = 1; i <= inputCount; i++) if (members.indexOf(i) < 0) out.push(i)
         return out
     }
+    // The other microphones: the ones in the Mezcla, each with its slot, and
+    // what the + offers. A virtual microphone started from an older config has
+    // no slots for them.
+    readonly property int ownGains: 6
+    readonly property bool takesMics: ready && gains.length > ownGains
+    readonly property var micSlots: m.mezclaMics || []
+    readonly property var micMembers: {
+        var out = []
+        for (var i = 0; i < micSlots.length; i++)
+            if (micSlots[i]) out.push({ slot: i, name: micSlots[i].name, label: micSlots[i].label })
+        return out
+    }
+    readonly property var otherMics: (m.mics || []).filter(function(d) {
+        return !page.micMembers.some(function(x) { return x.name === d.name })
+    })
+    readonly property bool micsFull: micSlots.length > 0 && micMembers.length === micSlots.length
+    readonly property var addable: missing.map(function(n) { return { input: n, label: "IN " + n } })
+        .concat(takesMics && !micsFull ? otherMics : [])
+    readonly property string addNote: otherMics.length === 0 || !ready ? ""
+        : !takesMics ? "Para agregar otros micrófonos, apaga y enciende el micrófono virtual. "
+                       + "Si instalaste con pipx, antes corre «evoctl setup»."
+        : micsFull ? "Ya hay " + micSlots.length + " micrófonos aparte de los de la EVO: quita uno para agregar otro."
+        : ""
+    function add(what) {
+        if (what.input) mixer.setMezclaInput(what.input, true)
+        else mixer.setMezclaMic(what.name, what.label, true)
+    }
+    function micDevice(name) {
+        return (m.mics || []).find(function(d) { return d.name === name }) || null
+    }
     // Index in the gains list and the "suma" meter: inputs 1-2, Compartido
-    // L/R, inputs 3-4 (mix:Gain 1-6).
+    // L/R, inputs 3-4, then the microphone slots.
     function gainIndex(inp) { return inp <= 2 ? inp - 1 : inp + 1 }
 
     // Standard positions the reset buttons return to.
@@ -69,15 +99,16 @@ ScrollView {
         // What to do now that it is on; what you get by turning it on.
         default: return page.on
             ? "Elige <b>Mezcla</b> como micrófono en cualquier app (OBS, un DAW, Discord, el navegador). "
-              + "Suma las entradas de la EVO que agregues abajo y lo que mandes a Compartido."
-            : "Enciéndelo para tener un micrófono más, <b>Mezcla</b>, que junta tus entradas de la EVO con "
-              + "música o apps. Apagado no existe y no cambia nada del resto del sonido."
+              + "Suma las entradas de la EVO y los otros micrófonos que agregues abajo, y lo que mandes a Compartido."
+            : "Enciéndelo para tener un micrófono más, <b>Mezcla</b>, que junta tus entradas de la EVO, "
+              + "otros micrófonos y música o apps. Apagado no existe y no cambia nada del resto del sonido."
         }
     }
 
     // Strip width: fills the window, but these few strips never grow huge.
     readonly property int nGroups: 4
-    readonly property real units: members.length + (missing.length > 0 ? 0.6 : 0) + 1 + 1.9 + 1.3
+    readonly property bool addVisible: addable.length > 0 || addNote !== ""
+    readonly property real units: members.length + micMembers.length + (addVisible ? 0.6 : 0) + 1 + 1.9 + 1.3
     readonly property real unit: Math.min(Theme.stripWidth * 1.7, Math.max(Theme.stripWidth,
         (availableWidth - (2 * nGroups - 2) * 14 - (nGroups - 1) - 6 - 4) / units))
     readonly property real faderHeight: Math.max(140, availableHeight - 30 - header.height - 14
@@ -180,9 +211,40 @@ ScrollView {
                         }
                     }
 
-                    // + : add one of the interface inputs not in the Mezcla.
+                    Repeater {
+                        model: page.micMembers
+                        Strip {
+                            objectName: "mezclaMic"
+                            unit: page.unit
+                            faderHeight: page.faderHeight
+                            required property var modelData
+                            readonly property int g: page.ownGains + modelData.slot
+                            readonly property var device: page.micDevice(modelData.name)
+                            readonly property real gain: page.takesMics ? page.gains[g] : 0
+                            title: modelData.label.replace(/ Microphone$/, "")
+                            subtitle: !device ? "desconectado" : device.mute ? "silenciado" : "a la Mezcla"
+                            removeVisible: true
+                            removeTip: "Quitar de la Mezcla"
+                            onRemoveClicked: mixer.setMezclaMic(modelData.name, modelData.label, false)
+                            faderTip: "Cuánto entra " + modelData.label + " a la Mezcla. "
+                                + (device && device.mute ? "Está silenciado: actívalo en OTROS DISPOSITIVOS."
+                                                         : "Su propio volumen está en OTROS DISPOSITIVOS.")
+                            faderEnabled: page.takesMics
+                            maximum: 2
+                            standard: page.standardInputGain
+                            value: gain
+                            valueText: page.takesMics ? F.gainDb(gain) : "—"
+                            meterLeft: F.meterLevel(page.peak("suma", g))
+                            clipped: page.clip("suma", g)
+                            muted: page.takesMics && gain === 0
+                            onMoved: function(v) { mixer.setGain(g, v) }
+                            onMuteToggled: mixer.toggleGainMute(g)
+                        }
+                    }
+
+                    // + : add an interface input or another microphone.
                     Rectangle {
-                        visible: page.missing.length > 0
+                        visible: page.addVisible
                         width: page.unit * 0.6
                         // As tall as an input strip (or Compartido's, with none left).
                         height: inputStrips.count > 0 && inputStrips.itemAt(0)
@@ -217,18 +279,19 @@ ScrollView {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: page.missing.length === 1
-                                ? mixer.setMezclaInput(page.missing[0], true) : addMenu.open()
+                            onClicked: page.addable.length === 1 && page.addNote === ""
+                                ? page.add(page.addable[0]) : addMenu.open()
                         }
                         Tip {
                             visible: addMouse.containsMouse && !addMenu.opened
-                            text: page.missing.length === 1
-                                ? "Agregar la entrada " + page.missing[0] + " a la Mezcla"
-                                : "Agregar una entrada de la EVO a la Mezcla"
+                            text: page.addable.length === 1 && page.addNote === ""
+                                ? "Agregar " + page.addable[0].label + " a la Mezcla"
+                                : "Agregar a la Mezcla una entrada de la EVO u otro micrófono"
                         }
 
                         Popup {
                             id: addMenu
+                            objectName: "addMenu"
                             x: parent.width + 6
                             y: (parent.height - height) / 2
                             padding: 6
@@ -240,18 +303,27 @@ ScrollView {
                             contentItem: Column {
                                 spacing: 2
                                 Repeater {
-                                    model: page.missing
+                                    model: page.addable
                                     Rectangle {
-                                        required property int modelData
-                                        width: 120
+                                        objectName: "addable"
+                                        required property var modelData
+                                        width: 250
                                         height: itemLabel.implicitHeight + 10
                                         radius: Theme.radius
                                         color: itemMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.1) : "transparent"
+                                        signal chosen()
+                                        onChosen: {
+                                            addMenu.close()
+                                            page.add(modelData)
+                                        }
                                         Text {
                                             id: itemLabel
                                             x: 8
+                                            width: parent.width - 16
                                             anchors.verticalCenter: parent.verticalCenter
-                                            text: "󰐕  IN " + modelData
+                                            text: "󰐕  " + modelData.label
+                                            textFormat: Text.PlainText
+                                            elide: Text.ElideRight
                                             color: Theme.foreground
                                             font.family: Theme.font
                                             font.pixelSize: Theme.caption
@@ -262,12 +334,27 @@ ScrollView {
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                mixer.setMezclaInput(modelData, true)
-                                                addMenu.close()
-                                            }
+                                            onClicked: parent.chosen()
+                                        }
+                                        Tip {
+                                            visible: itemMouse.containsMouse && !!modelData.bluetooth
+                                            text: "Mientras esté en la Mezcla, este dispositivo Bluetooth suena con calidad de llamada"
                                         }
                                     }
+                                }
+                                Text {
+                                    objectName: "addNote"
+                                    visible: text !== ""
+                                    width: 250
+                                    leftPadding: 8
+                                    rightPadding: 8
+                                    topPadding: 4
+                                    bottomPadding: 4
+                                    wrapMode: Text.WordWrap
+                                    text: page.addNote
+                                    color: Theme.dim
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.caption
                                 }
                             }
                         }

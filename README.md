@@ -72,12 +72,15 @@ app puede usar: OBS, un DAW, Discord o el navegador. Se **enciende y se
 apaga** con el interruptor de arriba de la pestaña. Apagado no existe: no
 aparece en las apps y el resto del sonido no cambia.
 
-- **Qué suma**: las entradas de la EVO que elijas y **Compartido**, una
-  salida virtual. Lo que mandes a Compartido (música, un metrónomo, un
-  backing track) lo escuchas tú y además entra en la Mezcla.
-- **Entradas a elección**: empieza con la 1 y la 2. **+** agrega la 3 o la
-  4 y ✕ quita cualquiera, al instante y sin cortes, aunque una app esté
-  usando el micrófono.
+- **Qué suma**: las entradas de la EVO y los otros micrófonos que elijas, y
+  **Compartido**, una salida virtual. Lo que mandes a Compartido (música, un
+  metrónomo, un backing track) lo escuchas tú y además entra en la Mezcla.
+- **Entradas a elección**: empieza con la 1 y la 2. **+** agrega la 3, la 4 u
+  otro micrófono del computador (USB, webcam, integrado, Bluetooth; hasta
+  cuatro) y ✕ quita cualquiera, al instante y sin cortes, aunque una app esté
+  usando el micrófono. Si desenchufas uno, el resto sigue y él vuelve solo al
+  conectarlo. Llegan unos milisegundos después que las entradas de la EVO, y
+  uno Bluetooth baja a calidad de llamada mientras esté elegido.
 - **Ganancia en vivo** de cada entrada y de Compartido, cuánto oyes
   Compartido, y qué apps suenan por Compartido, con un interruptor por app.
 - **Sincronía**: quien toca sobre la música la oye con retraso, y su
@@ -86,7 +89,7 @@ aparece en las apps y el resto del sonido no cambia.
 - **Monitor de la Mezcla**: escuchar el micrófono tal como lo reciben las
   apps.
 
-![La pestaña MICRÓFONO VIRTUAL encendida: el interruptor arriba, las entradas 1-2 con la ✕ para quitarlas y el + para agregar otra, cuánto entra de Compartido, el retardo de sincronía con Calibrar, las apps que se pueden mandar a Compartido y la Mezcla con su monitor](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/mezcla.png)
+![La pestaña MICRÓFONO VIRTUAL encendida: el interruptor arriba, las entradas 1-2 y un micrófono USB con la ✕ para quitarlos y el + para agregar otro, cuánto entra de Compartido, el retardo de sincronía con Calibrar, las apps que se pueden mandar a Compartido y la Mezcla con su monitor](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/mezcla.png)
 
 ### El hardware de la EVO 8
 
@@ -325,7 +328,8 @@ evoctl profiles list              # perfiles de cada tarjeta
 evoctl mezcla on                  # encenderlo (queda así al reiniciar); off para apagarlo
 evoctl mezcla status              # on, off, failed, missing o legacy
 evoctl mezcla add 3               # sumar la entrada 3 (remove para quitarla)
-evoctl mezcla inputs              # entradas en la Mezcla: [1,2,3]
+evoctl mezcla add fifine          # sumar otro micrófono, por parte de su nombre
+evoctl mezcla inputs              # entradas en la Mezcla: [1,2,3]; mics para los otros
 evoctl mix get                    # ganancias: [entrada 1, 2, Compartido L, R, entrada 3, 4]
 evoctl mix set 1 0.8              # entrada 1 al 80 % (lineal, 0..4)
 evoctl share list                 # apps que están en Compartido
@@ -371,7 +375,7 @@ de escritorio.
 
 ## Cómo funciona
 
-![Diagrama: arriba, el audio. Las entradas de la EVO que elijas y Compartido se suman en mezcla.suma, que aplica la sincronía y las ganancias y entrega el micrófono virtual Mezcla a cualquier app; Compartido también va a la salida para que lo escuches, y el monitor lleva la Mezcla o una entrada a la salida. Abajo, el control. La ventana y evoctl usan la librería evo8, que ajusta PipeWire y ALSA al instante y habla por USB con la EVO para la mezcla interna, el loop-back, el phantom y el silencio.](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/como-funciona.svg)
+![Diagrama: arriba, el audio. Las entradas de la EVO y los otros micrófonos que elijas y Compartido se suman en mezcla.suma, que aplica la sincronía y las ganancias y entrega el micrófono virtual Mezcla a cualquier app; Compartido también va a la salida para que lo escuches, y el monitor lleva la Mezcla o una entrada a la salida. Abajo, el control. La ventana y evoctl usan la librería evo8, que ajusta PipeWire y ALSA al instante y habla por USB con la EVO para la mezcla interna, el loop-back, el phantom y el silencio.](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/como-funciona.svg)
 
 Cada parte se controla por un camino distinto:
 
@@ -387,6 +391,8 @@ Cada parte se controla por un camino distinto:
   vive dentro del daemon, ninguna de las dos cosas reinicia PipeWire. Las
   cuatro entradas están siempre conectadas a la suma: las que no elegiste van
   con ganancia 0, por eso agregarlas o quitarlas es instantáneo.
+  Los otros micrófonos ocupan cuatro lugares vacíos cuyo origen se cambia en
+  vivo.
 - **El hardware de la EVO** no pasa por PipeWire. Se controla con peticiones
   USB estándar de audio (UAC2) que el kernel no expone. Linux no deja
   enviarlas mientras el driver de audio tiene la interfaz, así que evo8-linux

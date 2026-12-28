@@ -210,7 +210,9 @@ Item {
             width: parent.width
             spacing: 1
             Text {
-                width: parent.width
+                // Room for the ✕, and the same on the left to stay centred.
+                width: parent.width - (strip.removeVisible ? 36 : 0)
+                anchors.horizontalCenter: parent.horizontalCenter
                 horizontalAlignment: Text.AlignHCenter
                 text: strip.title
                 color: Theme.foreground

@@ -78,6 +78,7 @@ def _slow_read() -> dict:
         "gains": _safe(mix.gains) if running else None,
         "delayMs": _safe(mix.delay_ms) if running else None,
         "mezclaInputs": _safe(mix.inputs, list(mix.DEFAULT_INPUTS)),
+        "mezclaMics": _safe(mix.mics, []),
         "preamp": _safe(alsa.preamp),
         "monitor": _safe(monitor.status, "unavailable"),
         "inputMonitors": _safe(monitor.inputs, []),
@@ -101,6 +102,7 @@ class Backend(QObject):
             "inputMonitors": [], "cards": [], "sink": None, "source": None, "mezcla": None,
             "inputSolo": [], "inputCut": [], "inputIcons": [""] * mix.INPUTS,
             "mezclaService": "", "mezclaBusy": False, "mezclaInputs": list(mix.DEFAULT_INPUTS),
+            "mezclaMics": mix.mics(),
             "escucha": None, "streams": [], "message": "",
             "calibrating": False, "notice": "",
             "mics": [], "speakers": [], "reaper": None, "reaperMics": devices.wanted(),
@@ -145,8 +147,8 @@ class Backend(QObject):
 
         self._meters = Meters([
             ("entradas", monitor.INPUT_SOURCE, 4, False, False, "AUX0,AUX1,AUX2,AUX3"),
-            # In mix:Gain order: inputs 1-2, Compartido L/R, inputs 3-4.
-            ("suma", mix.SUM_NODE, 6, True, True, "FL,FR,RL,RR,SL,SR"),
+            # In gain order: inputs 1-2, Compartido L/R, inputs 3-4, microphones.
+            ("suma", mix.SUM_NODE, 10, True, True, "FL,FR,RL,RR,SL,SR,FC,LFE,TC,RC"),
             ("mezcla", mix.MIX_SOURCE, 1, False),
         ])
         self._meters.start()
@@ -249,6 +251,10 @@ class Backend(QObject):
             self.modelChanged.emit()
             self._inflight.add("slow")
             self._worker.submit("slow", _slow_read)
+        elif key.startswith("mezcla-") and not error:       # an input came or went: show its level now
+            if "slow" not in self._inflight:
+                self._inflight.add("slow")
+                self._worker.submit("slow", _slow_read)
         elif key == "hw-read":
             self._hw_done(result, error, "Leído de la EVO.")
         elif key == "hw-apply":
@@ -354,9 +360,22 @@ class Backend(QObject):
             self._local("gains", gains)
         self._worker.submit(f"mezcla-input{inp}", mix.set_input, inp, on)
 
+    @Slot(str, str, bool)
+    def setMezclaMic(self, name: str, label: str, on: bool) -> None:
+        """Add a microphone that is not the EVO's to the Mezcla or take it out."""
+        try:
+            slots, at = mix.place_mic(self._model["mezclaMics"], name, label, on)
+        except mix.MixError as e:
+            self._set_message(str(e))
+            return
+        if at is not None:
+            self._before_mute.pop(mix.OWN_GAINS + at, None)     # it was another one's
+            self._local("mezclaMics", slots)
+            self._worker.submit("mezcla-mic", mix.set_mic, name, label, on)
+
     @Slot(int)
     def toggleGainMute(self, index: int) -> None:
-        """Mute a Mezcla gain (0..5; 2 and 3, Compartido, move together) and
+        """Mute a Mezcla gain (0..9; 2 and 3, Compartido, move together) and
         bring back the level it had."""
         gains = list(self._model["gains"] or mix.DEFAULT_GAINS)
         indices = [2, 3] if index in (2, 3) else [index]

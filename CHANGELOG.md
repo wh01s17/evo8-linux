@@ -23,6 +23,11 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
     conectarlo a mano, y REAPER podía tomar la webcam en su lugar.
   - **Dónde se oyen las apps**: elegir la salida, con su volumen.
 - `evoctl devices list | use | reaper | connect` y `evo8-mixer --otros`.
+- El **micrófono virtual** acepta otros micrófonos además de las entradas de la
+  EVO: USB, de la webcam, integrados y Bluetooth, hasta cuatro. Se eligen en el
+  mismo **+ ENTRADA**, cada uno con su nivel, sin cortar la Mezcla; también con
+  `evoctl mezcla add NOMBRE`. **Al actualizar**, corre `evoctl setup` si
+  instalaste con pipx, y después apaga y enciende el micrófono virtual.
 
 ### Cambiado
 
