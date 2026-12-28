@@ -159,6 +159,7 @@ def sync_reaper() -> dict:
     """Connect to REAPER what is wanted there and missing; the state after it."""
     want = wanted()
     if want:
+        pw.steady_usb_mics(want)
         cut, make = plan_reaper(pw.output_ports(), pw.input_ports(), pw.links(), want, monitor.INPUT_SOURCE)
         for src, dst in cut:
             pw.unlink(src, dst)

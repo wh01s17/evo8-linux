@@ -141,6 +141,14 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
     viejo queda y el micrófono sigue abierto; hay que desconectarlo.
   - Con la Mezcla encendida, los elegidos se abren siempre que la EVO esté
     sonando (igual que sus entradas), aunque ninguna app use la Mezcla.
+  - Micrófonos USB y cambios de quantum (el monitor fuerza 128; REAPER pide el
+    suyo): PipeWire reabre el dispositivo y a veces queda desenganchado del
+    reloj de la EVO, resincronizando ~250 veces por segundo (columna ERR de
+    `pw-top`; `follower delay … resync` en el registro). Medido con el FIFINE:
+    ~6 de 47 cambios. Ni más `headroom` ni un `period-size` fijo lo arreglan y
+    `disable-tsched` lo empeora; `api.alsa.disable-batch = true` sí (ninguno sostenido en 44).
+    Se pone en vivo por Props (`pw.steady_usb_mics`) a los micrófonos USB
+    elegidos para la Mezcla o REAPER; se pierde al desenchufar y se repone.
   - Una config anterior en marcha no tiene los lugares: `gains()` devuelve 6 y
     la ventana pide apagar y encender.
 - `compL/compR:Delay (s)` = compensación de sincronía (solo hacia la suma).

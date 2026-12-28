@@ -91,6 +91,28 @@ def set_force_quantum(value: int) -> None:
     run("pw-metadata", "-n", "settings", "0", "clock.force-quantum", str(value))
 
 
+def steady_usb_mics(names: list[str]) -> None:
+    """Have PipeWire read these USB microphones on its own timer.
+
+    By default it follows the packets of a USB device ("batch" mode) and
+    reopens it whenever the quantum changes: the monitor, REAPER. Every so
+    often it comes back out of step with the interface and resyncs on every
+    cycle, some 250 times a second, which sounds broken. Takes effect the next
+    time the device is opened, and lasts until it is unplugged."""
+    wanted = {n for n in names if n.startswith("alsa_input.usb-")}
+    if not wanted:
+        return
+    for obj in dump():
+        info = obj.get("info") or {}
+        if (info.get("props") or {}).get("node.name") not in wanted:
+            continue
+        for entry in (info.get("params") or {}).get("Props") or []:
+            params = entry.get("params")
+            if isinstance(params, list) and "api.alsa.disable-batch" in params \
+                    and params[params.index("api.alsa.disable-batch") + 1] is not True:
+                set_props(obj["id"], '{ params = [ "api.alsa.disable-batch" true ] }')
+
+
 # ---- links ----
 
 def output_ports() -> list[str]:

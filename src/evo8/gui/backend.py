@@ -73,6 +73,8 @@ def _fast_read() -> dict:
 def _slow_read() -> dict:
     service = _safe(mix.service_status, "missing")
     running = service in ("on", "legacy")
+    if running:
+        _safe(mix.steady_mics)
     return {
         "mezclaService": service,
         "gains": _safe(mix.gains) if running else None,

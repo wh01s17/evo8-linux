@@ -157,6 +157,7 @@ class MezclaMics(MezclaInputs):
         self.target = mock.patch.object(pw, "set_target").start()
         self.links = mock.patch.object(pw, "links", return_value={}).start()
         self.unlink = mock.patch.object(pw, "unlink").start()
+        self.steady = mock.patch.object(pw, "steady_usb_mics").start()
 
     def held(self) -> list:
         return [m and m["label"] for m in mix.mics()]
@@ -178,6 +179,18 @@ class MezclaMics(MezclaInputs):
         self.assertEqual(self.live()["mics:Gain 1"], 1.0)
         mix.set_mic(*self.USB, True)
         self.assertEqual(self.live()["mics:Gain 3"], 1.4)
+
+    def test_only_usb_microphones_not_done_yet_are_read_on_the_timer(self):
+        mock.patch.stopall()
+        def node(i, name, value):
+            return {"id": i, "info": {"props": {"node.name": name}, "params": {"Props": [
+                {"volume": 1.0}, {"params": ["api.alsa.headroom", 64, "api.alsa.disable-batch", value]}]}}}
+        nodes = [node(1, "alsa_input.usb-a", False), node(2, "alsa_input.usb-b", True),
+                 node(3, "alsa_input.pci-c", False), node(4, "alsa_input.usb-other", False)]
+        with mock.patch.object(pw, "dump", return_value=nodes), mock.patch.object(pw, "set_props") as put:
+            pw.steady_usb_mics(["alsa_input.usb-a", "alsa_input.usb-b", "alsa_input.pci-c", "bluez_input.d"])
+            self.assertEqual([c.args[0] for c in put.call_args_list], [1])
+            self.assertIn('"api.alsa.disable-batch" true', put.call_args.args[1])
 
     def test_only_four_fit(self):
         for n in range(4):

@@ -118,6 +118,7 @@ def turn_on() -> None:
     ports = pw.sink_ports()
     if not ports:
         raise MonitorError("the selected output has no playback ports")
+    mix.steady_mics()           # before the quantum changes
     _sync_port(SOURCE_PORT, set(ports))
     if not all(s.mute for s in _listen_inputs()):
         _set_listen_mute(True)

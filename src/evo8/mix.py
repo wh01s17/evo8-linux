@@ -188,6 +188,11 @@ def mics() -> list[dict | None]:
     return slots + [None] * (len(MIC_NODES) - len(slots))
 
 
+def steady_mics() -> None:
+    """Again for one that was unplugged and came back (a new device to PipeWire)."""
+    pw.steady_usb_mics([m["name"] for m in mics() if m])
+
+
 def place_mic(slots: list[dict | None], name: str, label: str, on: bool) -> tuple[list[dict | None], int | None]:
     """Put a microphone in the first free slot, or take it out: the new slots
     and the index that changed (None: nothing to do). Pure."""
@@ -212,6 +217,7 @@ def _connect_slot(slot: int, nodes: dict[str, int], mic: dict | None, gain: floa
     node = MIC_NODES[slot]
     param = _param(OWN_GAINS + slot + 1)
     if mic:
+        pw.steady_usb_mics([mic["name"]])
         pw.set_target(nodes[node], mic["name"])
         pw.set_graph_param(nodes[SUM_NODE], param, gain)
         return
