@@ -17,7 +17,7 @@ trae un mezclador para el sonido del PC y, si lo necesitas, un micrófono
 virtual que junta tus entradas con el audio de otras apps. Cada una de esas
 tres partes tiene su pestaña en la ventana.
 
-![La pestaña SONIDO DEL PC: las cuatro entradas de la EVO con preamp, volumen, medidor y monitor, las apps, la salida seleccionada por pares de canales y los perfiles de cada tarjeta](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/sonido.png)
+![La pestaña SONIDO DEL PC: lo que graban las apps de cada entrada con volumen, medidor y monitor, las apps que suenan, el volumen general y los perfiles de cada tarjeta](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/sonido.png)
 
 ## Índice
 
@@ -48,14 +48,15 @@ Pestaña **SONIDO DEL PC**. Un mezclador para el audio del sistema, con una
 tira por canal. No necesita el micrófono virtual: funciona aunque esté
 apagado.
 
-- **Entradas de la EVO**: preamp en dB, volumen, solo (S) y silencio (M) en el
-  sistema, medidor y monitor (escuchar la entrada por la salida seleccionada, con latencia baja).
+- **Lo que graban las apps**: con qué volumen reciben cada entrada de la EVO,
+  solo (S) y silencio (M) en el sistema, medidor y monitor (escuchar la entrada
+  por la salida seleccionada, con latencia baja).
   El volumen vale para todo lo que graba de la EVO: el micrófono virtual, el
   monitor y cualquier app.
-- **Apps**: volumen, silencio y si suenan por la salida o por Compartido.
-- **Salida seleccionada**: volumen por par de canales y silencio. En la EVO
-  son los canales que manda el PC (las apps usan PC 1-2); el volumen de cada
-  salida de audífonos está en [ENTRADAS Y SALIDAS](#el-hardware-de-la-evo-8).
+- **Apps que suenan**: volumen, silencio y si suenan por la salida o por Compartido.
+- **General**: volumen y silencio de todo lo que suena en el PC. El preamp y el
+  volumen de los audífonos están en
+  [ENTRADAS Y SALIDAS](#el-hardware-de-la-evo-8).
 - **Perfiles de tarjeta**: cómo usa el sistema cada tarjeta de sonido, con lo
   que hace cada opción.
 - Los navegadores no pueden cambiar por su cuenta el volumen de los
@@ -87,8 +88,11 @@ aparece en las apps y el resto del sonido no cambia.
 
 ### El hardware de la EVO 8
 
-Pestaña **ENTRADAS Y SALIDAS**. Lo que está en la propia interfaz, en dos
-vistas: *Niveles* y *Qué suena en cada salida*.
+Pestaña **ENTRADAS Y SALIDAS**. Un **diagrama** de la interfaz: lo que entra a
+la izquierda, las dos salidas a la derecha y, entre medio, un cable por cada
+fuente que suena en cada salida. Los controles están sobre lo que controlan. Al
+pasar el mouse por una entrada o una salida se destacan sus cables; los
+punteados son cambios sin aplicar.
 
 El preamp y el volumen de las salidas cambian al instante. Lo demás va por USB
 y cada envío corta el audio un momento, así que esos cambios quedan en espera
@@ -98,9 +102,10 @@ hasta que pulsas *Aplicar a la EVO*.
   perilla. **Audífonos 1** va con las salidas 1-2 y **Audífonos 2** con las
   3-4: los parlantes conectados a esas salidas comparten su volumen.
 - **Entradas**: preamp, phantom 48 V y silencio.
-- **Qué suena en cada salida** (mezcla de monitoreo interna): cuánto de cada
-  fuente llega a cada salida. Las entradas se oyen sin pasar por el PC y sin
-  latencia. Es la matriz de 10 entradas (4 analógicas y
+- **Qué suena en cada salida**: los botones IN 1-4 y PC de cada salida. Las
+  entradas se oyen sin pasar por el PC y sin latencia.
+- **Mezcla fina** (la otra vista): cuánto de cada fuente llega a cada salida.
+  Es la matriz de 10 entradas (4 analógicas y
   6 del PC) × 4 salidas, con fader, paneo y silencio, y atajos como «Como de
   fábrica» u «Oír entradas 1 y 2».
 - **Loop-back**: qué llega a los canales de captura 5-6. Puede ser el par de
@@ -110,7 +115,7 @@ hasta que pulsas *Aplicar a la EVO*.
   restaura los preamps, la mezcla interna y el loop-back al conectarla. El
   phantom nunca se enciende solo.
 
-![La pestaña ENTRADAS Y SALIDAS: preamp, 48 V y silencio de cada entrada, y el volumen de audífonos 1 y audífonos 2](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/evo.png)
+![La pestaña ENTRADAS Y SALIDAS: un diagrama con las cuatro entradas y el PC a la izquierda, la EVO al centro y audífonos 1 y 2 a la derecha, unidos por cables que muestran qué suena en cada salida](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/evo.png)
 
 ## Instalación
 
@@ -263,8 +268,9 @@ están descritas en [Qué hace](#qué-hace); estos controles valen en todas:
 
 - **Volver al estándar**: 󰑐 junto al control, o doble clic en el fader o en
   el control deslizante.
-- **Escribir el valor**: un clic en los dB del PRE permite escribirlos. Se
-  ajustan al rango del preamp (−8 a +50 dB) en pasos de 0,5 dB. Enter o un
+- **Escribir el valor**: en ENTRADAS Y SALIDAS, un clic en los dB del PRE o del
+  volumen de una salida permite escribirlos. Se ajustan al rango del control
+  (el preamp, −8 a +50 dB) en pasos de 0,5 dB. Enter o un
   clic afuera aplican; Esc cancela.
 - **Silenciar**: el ícono del parlante (**M** en las entradas), o clic derecho
   en el fader.

@@ -104,10 +104,9 @@ class MixerWindow(unittest.TestCase):
             window.resize(1640, 640)
             window.setProperty("page", 2)
             QTest.qWait(200)
-            strips = [i for i in items(window.contentItem()) if i.objectName() == "evoOutput"]
-            assert len(strips) == 2, strips
-            fader = next(i for i in items(strips[1]) if i.metaObject().className().startswith("PixelSlider")
-                         and i.isVisible())
+            outputs = [i for i in items(window.contentItem()) if i.objectName() == "evoOutput"]
+            assert len(outputs) == 2, outputs
+            fader = next(i for i in items(outputs[1]) if i.metaObject().className().startswith("PixelSlider"))
             at = fader.mapToItem(window.contentItem(), QPointF(fader.width() * 0.9, fader.height() / 2)).toPoint()
             QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, at)
             QTest.qWait(50)
@@ -115,8 +114,76 @@ class MixerWindow(unittest.TestCase):
             assert levels[0] == -30.0 and -15 < levels[1] < 0, levels
             assert list(mixer._writes) == ["output1"], mixer._writes
 
-            strips[1].muteToggled.emit()
+            field = next(i for i in items(outputs[1]) if i.objectName() == "typedValue")
+            value = field.parentItem()
+            at = value.mapToItem(window.contentItem(), QPointF(value.width() / 2, value.height() / 2)).toPoint()
+            window.requestActivate()
+            QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, at)
+            assert field.isVisible()
+            field.setProperty("text", "-20,5")
+            QTest.keyClick(window, Qt.Key_Return)
+            levels = mixer.model["outputs"]["levels"]
+            assert levels == [-30.0, -20.5] and not field.isVisible(), levels
+
+            mute = next(i for i in items(outputs[1]) if i.objectName() == "outputMute")
+            mute.clicked.emit()
             assert mixer.model["outputs"]["muted"] == [False, True]
-            strips[1].muteToggled.emit()
+            mute.clicked.emit()
             assert mixer.model["outputs"]["levels"] == levels
+            """)
+
+    def test_the_diagram_routes_a_source_to_one_output(self):
+        # Inputs are mono (both sides); the PC is stereo (left/left,
+        # right/right). Only staged: the EVO gets it with "Aplicar".
+        self.run_window("""
+            from PySide6.QtTest import QTest
+
+            def items(item):
+                yield item
+                for child in item.childItems():
+                    yield from items(child)
+
+            def named(root, name):
+                return [i for i in items(root) if i.objectName() == name]
+
+            mix = [[0.0] * 4 for _ in range(4)] + [[0.0, -128.0] * 2, [-128.0, 0.0] * 2] * 3
+            mixer._hw_set(mix=mix, phantom=[False] * 4, mute=[False] * 4)
+            window.setProperty("page", 2)
+            QTest.qWait(100)
+            outputs = named(window.contentItem(), "evoOutput")
+            routes = named(outputs[1], "route")
+            assert len(routes) == 5 and all(r.property("on") for r in routes)
+
+            routes[1].clicked.emit()
+            assert mixer.hardware["pending"] == {"1,2": -128, "1,3": -128}, mixer.hardware["pending"]
+            assert not routes[1].property("on") and named(outputs[0], "route")[1].property("on")
+            routes[1].clicked.emit()
+            assert mixer.hardware["pending"] == {}
+            routes[4].clicked.emit()
+            assert mixer.hardware["pending"] == {"4,2": -128, "5,3": -128}, mixer.hardware["pending"]
+            """)
+
+    def test_the_pc_tab_shows_one_overall_volume_for_the_evo(self):
+        # Its six channels are what the PC sends, not the physical outputs.
+        self.run_window("""
+            from PySide6.QtTest import QTest
+
+            mixer._flush_timer.setInterval(10**6)       # nothing reaches the system
+            name = "alsa_output.usb-Audient_EVO8-00.pro-output-0"
+            mixer._update({"sink": {"name": name, "label": "EVO8", "isPro": True,
+                                    "volumes": [1.0] * 6, "mute": False}})
+            QTest.qWait(100)
+
+            def items(item):
+                yield item
+                for child in item.childItems():
+                    yield from items(child)
+
+            page = next(i for i in items(window.contentItem())
+                        if i.metaObject().className().startswith("SystemPage"))
+            strips = [i for i in items(page) if i.metaObject().className().startswith("Strip_")]
+            titles = [s.property("title") for s in strips]
+            assert titles == ["IN 1", "IN 2", "IN 3", "IN 4", "VOLUMEN"], titles
+            strips[-1].moved.emit(0.5)
+            assert mixer.model["sink"]["volumes"] == [0.5] * 6, mixer.model["sink"]
             """)

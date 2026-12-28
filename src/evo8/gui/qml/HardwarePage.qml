@@ -4,8 +4,8 @@ import "."
 import "format.js" as F
 
 // The EVO 8 itself, in two views:
-//   0 levels: its inputs (preamp, 48 V, mute) and its outputs' volumes
-//   1 what each output plays: the internal mix, the loop-back, the matrix
+//   0 a diagram: its inputs, its outputs and what sounds in each one
+//   1 the internal mix in detail: levels and pan, the loop-back, the matrix
 // Preamps and output volumes change at once. The rest goes over USB, which
 // drops the audio for a moment, so those changes wait here until "Aplicar".
 ScrollView {
@@ -167,15 +167,14 @@ ScrollView {
                 id: views
                 anchors.left: split.right
                 anchors.leftMargin: 20
-                options: ["Niveles", "Qué suena en cada salida"]
+                options: ["Diagrama", "Mezcla fina"]
                 current: page.view
                 onPicked: function(i) { page.view = i }
             }
 
-            // ---- view 0: the levels of every input and output ----
+            // ---- view 0: the EVO as a diagram, with its controls ----
             // Views switch like the tabs: opacity + enabled (see Main.qml).
-            Row {
-                id: levels
+            IoDiagram {
                 anchors.left: views.left
                 anchors.right: parent.right
                 anchors.top: views.bottom
@@ -184,113 +183,8 @@ ScrollView {
                 opacity: page.view === 0 ? 1 : 0
                 enabled: page.view === 0
                 z: enabled ? 1 : 0
-                spacing: 14
-
-                readonly property var pre: page.m.preamp
-                readonly property var out: page.m.outputs
-                readonly property real unit: Math.max(Theme.stripWidth, Math.min(170, (width - 2 * spacing - 1 - 4 * 6) / 6))
-                readonly property real faderHeight: Math.max(140, height - 30
-                    - (evoInputs.count > 0 && evoInputs.itemAt(0) ? evoInputs.itemAt(0).chromeHeight : 200))
-
-                StripGroup {
-                    title: "ENTRADAS · PREAMP"
-                    tip: "Cuánto amplifica la EVO cada entrada"
-                    Repeater {
-                        id: evoInputs
-                        model: 4
-                        Strip {
-                            id: inStrip
-                            required property int index
-                            readonly property var clips: mixer.clips ? mixer.clips["entradas"] : null
-                            readonly property var peaks: mixer.meters ? mixer.meters["entradas"] : null
-                            compact: true
-                            unit: levels.unit
-                            faderHeight: levels.faderHeight
-                            title: "IN " + (index + 1)
-                            iconInput: index
-                            showMute: false
-                            faderTip: "Ganancia del preamp de la entrada " + (index + 1)
-                            faderEnabled: !!levels.pre
-                            minimum: levels.pre ? levels.pre.min : -8
-                            maximum: levels.pre ? levels.pre.max : 50
-                            step: levels.pre ? levels.pre.step : 0.5
-                            standard: 0
-                            value: levels.pre ? levels.pre.gains[index] : 0
-                            valueText: levels.pre ? F.signedDb(value) : "—"
-                            meterLeft: F.meterLevel(peaks && index < peaks.length ? peaks[index] : 0)
-                            clipped: !!(clips && clips[index])
-                            onMoved: function(v) { mixer.setPreamp(index, v) }
-
-                            Repeater {
-                                model: [{ kind: "phantom", label: "48 V" }, { kind: "mute", label: "SILENCIO" }]
-                                Item {
-                                    required property var modelData
-                                    width: parent ? parent.width : 0
-                                    height: 22
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: modelData.label
-                                        color: page.flagPending(modelData.kind, inStrip.index) ? Theme.accent : Theme.dim
-                                        font.family: Theme.font
-                                        font.pixelSize: Theme.caption
-                                        font.bold: true
-                                    }
-                                    Toggle {
-                                        anchors.right: parent.right
-                                        implicitWidth: 34
-                                        implicitHeight: 20
-                                        checked: page.flag(modelData.kind, inStrip.index)
-                                        enabled: !page.hw.busy && !!page.hw[modelData.kind]
-                                        tip: !page.hw[modelData.kind] ? "Pulsa «Leer de la EVO» para ver y cambiar este ajuste"
-                                            : (modelData.kind === "phantom"
-                                                ? "Alimentación para micrófonos de condensador"
-                                                : "Silenciar la entrada en la EVO") + ". Se envía con «Aplicar»"
-                                        onToggled: modelData.kind === "phantom"
-                                            ? mixer.hwSetPhantom(inStrip.index, !checked)
-                                            : mixer.hwSetMute(inStrip.index, !checked)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Divider { height: levels.height - 8 }
-
-                StripGroup {
-                    title: "SALIDAS · VOLUMEN"
-                    tip: "Lo mismo que mueve la perilla de la EVO"
-                    Repeater {
-                        model: [
-                            { title: "AUDÍFONOS 1", subtitle: "y salidas 1-2",
-                              tip: "Volumen de los audífonos 1 y de los parlantes en las salidas 1-2" },
-                            { title: "AUDÍFONOS 2", subtitle: "y salidas 3-4",
-                              tip: "Volumen de los audífonos 2 y de los parlantes en las salidas 3-4" }
-                        ]
-                        Strip {
-                            objectName: "evoOutput"
-                            required property var modelData
-                            required property int index
-                            compact: true
-                            unit: levels.unit
-                            faderHeight: levels.faderHeight
-                            title: modelData.title
-                            subtitle: modelData.subtitle
-                            faderTip: modelData.tip
-                            faderEnabled: !!levels.out
-                            // The range goes down to -127 dB, but below -60
-                            // nothing is heard: the bottom of the fader is off.
-                            minimum: page.offPosition
-                            maximum: 0
-                            step: 0.5
-                            value: levels.out ? Math.max(minimum, levels.out.levels[index]) : minimum
-                            valueText: levels.out ? F.signedDb(levels.out.levels[index]) : "—"
-                            muted: !!levels.out && levels.out.muted[index]
-                            onMoved: function(v) { mixer.setOutput(index, v <= minimum ? levels.out.min : v) }
-                            onMuteToggled: mixer.toggleOutputMute(index)
-                        }
-                    }
-                }
+                owner: page
+                routes: hpMix
             }
 
             // ---- view 1: what the outputs play directly (EVO Control's mixer) ----
@@ -319,42 +213,43 @@ ScrollView {
                 { title: "PC 5-6", subtitle: "loop-back", rows: [8, 9] }
             ]
 
-            // Cells a source touches in the selected pair: [row, out] for left
+            // `o` is the output pair, the selected one by default.
+            // Cells a source touches in the pair: [row, out] for left
             // and right; a stereo pair also owns its cross-feed cells.
-            function cells(src) {
-                var l = pair * 2, r = pair * 2 + 1
+            function cells(src, o) {
+                var p = o === undefined ? pair : o, l = p * 2, r = p * 2 + 1
                 if (src.rows.length === 1) return { left: [src.rows[0], l], right: [src.rows[0], r], cross: [] }
                 return { left: [src.rows[0], l], right: [src.rows[1], r],
                          cross: [[src.rows[0], r], [src.rows[1], l]] }
             }
-            function stateOf(src) {
-                var c = cells(src)
+            function stateOf(src, o) {
+                var c = cells(src, o)
                 return F.hwLevelPan(page.cellValue(c.left[0], c.left[1]), page.cellValue(c.right[0], c.right[1]))
             }
-            function isPending(src) {
-                var c = cells(src), all = [c.left, c.right].concat(c.cross)
+            function isPending(src, o) {
+                var c = cells(src, o), all = [c.left, c.right].concat(c.cross)
                 for (var i = 0; i < all.length; i++)
                     if (page.pending[all[i][0] + "," + all[i][1]] !== undefined) return true
                 return false
             }
-            function write(src, level, pan) {
-                var c = cells(src), v = F.hwCells(level, pan, page.offPosition)
+            function write(src, level, pan, o) {
+                var c = cells(src, o), v = F.hwCells(level, pan, page.offPosition)
                 mixer.hwSetCell(c.left[0], c.left[1], v[0])
                 mixer.hwSetCell(c.right[0], c.right[1], v[1])
                 // A stereo source plays left on left and right on right.
                 for (var i = 0; i < c.cross.length; i++) mixer.hwSetCell(c.cross[i][0], c.cross[i][1], F.HW_OFF)
             }
-            function toggleMute(src) {
-                var st = stateOf(src), key = src.title + "/" + pair
+            function toggleMute(src, o) {
+                var st = stateOf(src, o), key = src.title + "/" + (o === undefined ? pair : o)
                 if (!st) return
                 if (st.muted) {
                     var back = beforeMute[key] || { level: 0, pan: 0 }
-                    write(src, back.level, back.pan)
+                    write(src, back.level, back.pan, o)
                 } else {
                     var m = Object.assign({}, beforeMute)
                     m[key] = { level: st.level, pan: st.pan }
                     beforeMute = m
-                    write(src, page.offPosition, 0)
+                    write(src, page.offPosition, 0, o)
                 }
             }
 

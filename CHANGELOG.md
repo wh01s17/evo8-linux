@@ -18,12 +18,17 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ### Cambiado
 
-- La pestaña EVO 8 ahora es **ENTRADAS Y SALIDAS**. *Niveles* reúne el preamp,
-  los 48 V y el silencio de cada entrada con el volumen de cada salida; *Qué
-  suena en cada salida* tiene la mezcla interna, el loop-back y la matriz.
-- En SONIDO DEL PC, los canales de la EVO se llaman **PC 1-2, 3-4 y 5-6** en
-  vez de OUT. El primero decía «audífonos 1», pero es lo que mandan las apps y
-  puede sonar en los dos audífonos.
+- La pestaña EVO 8 ahora es **ENTRADAS Y SALIDAS** y abre con un **diagrama**
+  de la interfaz: lo que entra a la izquierda, las dos salidas a la derecha y
+  un cable por cada fuente que suena en cada una. Los controles están en su
+  sitio: preamp, 48 V y silencio en cada entrada; volumen, silencio y qué
+  suena en cada salida. *Mezcla fina* tiene los niveles y el paneo de la mezcla
+  interna, el loop-back y la matriz.
+- SONIDO DEL PC trata solo del PC, para no confundirse con las entradas y
+  salidas de la EVO: **lo que graban las apps**, **apps que suenan** y un único
+  volumen **general**. El PRE se cambia ahora en ENTRADAS Y SALIDAS (también
+  escribiendo el valor), y los faders OUT 1-2, 3-4 y 5-6 se juntaron en el
+  general: no eran las salidas de la interfaz, sino los canales que manda el PC.
 
 ## [0.7.1] - 2026-12-22
 

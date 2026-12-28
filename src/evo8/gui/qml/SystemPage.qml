@@ -3,9 +3,11 @@ import QtQuick.Controls
 import "."
 import "format.js" as F
 
-// Sound on the PC, without the virtual microphone: the interface's inputs as
-// the system sees them, the apps playing, the selected output and the card
-// profiles. Nothing here depends on the Mezcla being on.
+// Sound on the PC, without the virtual microphone: how loud the apps record
+// each input of the interface, the apps playing, the overall volume and the
+// card profiles. The physical inputs and outputs (preamps, headphones) are in
+// HardwarePage only, so nothing here looks like them. Nothing here depends on
+// the Mezcla being on.
 ScrollView {
     id: page
     clip: true
@@ -13,12 +15,10 @@ ScrollView {
 
     readonly property var m: mixer.model
     readonly property var meters: mixer.meters
-    readonly property var preamp: m.preamp
     readonly property var source: m.source
     readonly property bool monitorOn: m.monitor === "on"
 
     // Standard positions the reset buttons return to.
-    readonly property real standardPreamp: 0
     readonly property real standardVolume: 1
 
     function clip(name, ch) {
@@ -31,30 +31,31 @@ ScrollView {
         return p && ch < p.length ? p[ch] : 0
     }
 
-    // On the EVO these are the PC's channels, not its physical outputs: both
-    // headphones can play PC 1-2. Their own volumes are in HardwarePage.
+    // The EVO's channels are what the PC sends, not its physical outputs, so
+    // they show as one overall volume.
     readonly property bool isEvo: !!m.sink && m.sink.name.indexOf("Audient_EVO8") >= 0
 
-    // Output channels in the stereo pairs they are wired as.
+    // Strips of the selected output: one, or a pair of channels each on
+    // another multichannel interface.
     readonly property var outputGroups: {
         var s = m.sink
         if (!s) return []
         var n = s.volumes.length
-        if (!s.isPro || n <= 2) {
+        if (!s.isPro || n <= 2 || isEvo) {
             var all = []
             for (var c = 0; c < n; c++) all.push(c)
-            return [{ label: "SALIDA", channels: all }]
+            return [{ label: "VOLUMEN", channels: all }]
         }
         var groups = []
         for (var i = 0; i < n; i += 2)
-            groups.push({ label: (isEvo ? "PC " : "OUT ") + (i + 1) + (i + 1 < n ? "-" + (i + 2) : ""),
+            groups.push({ label: "OUT " + (i + 1) + (i + 1 < n ? "-" + (i + 2) : ""),
                           channels: i + 1 < n ? [i, i + 1] : [i] })
         return groups
     }
 
     // Strip width that fills the window: the room left after gaps and
     // dividers, shared by every strip (profiles count 1.9).
-    readonly property int nInputs: preamp ? preamp.gains.length : 4
+    readonly property int nInputs: 4
     readonly property int nApps: m.streams.length
     readonly property bool showProfiles: m.cards.length > 0
     readonly property int nGroups: 2 + (nApps > 0 ? 1 : 0) + (showProfiles ? 1 : 0)
@@ -63,7 +64,7 @@ ScrollView {
     readonly property real unit: Math.max(Theme.stripWidth,
         (availableWidth - (2 * nGroups - 2) * 14 - (nGroups - 1) - innerGaps * 6 - 4) / units)
     // Fader height that fills the window below the group titles; the input
-    // strips (PRE on top, MONITOR below) are the tallest.
+    // strips (MONITOR below) are the tallest.
     readonly property real faderHeight: Math.max(140, availableHeight - 30
         - (inputs.count > 0 && inputs.itemAt(0) ? inputs.itemAt(0).chromeHeight : 330))
 
@@ -84,7 +85,8 @@ ScrollView {
 
             // ---- inputs ----
             StripGroup {
-                title: "ENTRADAS"
+                title: "LO QUE GRABAN LAS APPS"
+                tip: "Con qué volumen reciben las apps cada entrada. El preamp está en ENTRADAS Y SALIDAS"
                 Repeater {
                     id: inputs
                     model: page.nInputs
@@ -95,18 +97,9 @@ ScrollView {
                         readonly property bool hasChannel: !!page.source && index < page.source.volumes.length
                         title: "IN " + (index + 1)
                         iconInput: index
-                        subtitle: "EVO 8"
-                        topLabel: "PRE"
-                        topTip: "Ganancia del preamp de la EVO"
-                        topEnabled: !!page.preamp
-                        topMinimum: page.preamp ? page.preamp.min : 0
-                        topMaximum: page.preamp ? page.preamp.max : 1
-                        topStep: page.preamp ? page.preamp.step : 0.5
-                        topValue: page.preamp ? page.preamp.gains[index] : 0
-                        topText: page.preamp ? F.signedDb(page.preamp.gains[index]) : "—"
-                        topStandard: page.standardPreamp
-                        topEditable: true
-                        faderTip: "Volumen de la entrada " + (index + 1) + " para todo el sistema: la Mezcla, el monitor y cualquier app que grabe de la EVO"
+                        subtitle: "grabación"
+                        compact: true
+                        faderTip: "Con qué volumen graban las apps la entrada " + (index + 1) + ". También vale para la Mezcla y el monitor"
                         faderEnabled: hasChannel
                         maximum: 1.5
                         standard: page.standardVolume
@@ -140,7 +133,7 @@ ScrollView {
             // ---- apps ----
             StripGroup {
                 visible: page.nApps > 0
-                title: "APPS"
+                title: "APPS QUE SUENAN"
                 Repeater {
                     model: page.m.streams
                     Strip {
@@ -149,6 +142,7 @@ ScrollView {
                         required property var modelData
                         title: modelData.label
                         subtitle: modelData.shared ? "por Compartido" : "a la salida"
+                        compact: true
                         faderTip: "Volumen de esta app"
                         maximum: 1.5
                         standard: page.standardVolume
@@ -165,7 +159,8 @@ ScrollView {
 
             // ---- selected output ----
             StripGroup {
-                title: "SALIDA · " + (page.m.sink ? page.m.sink.label.toUpperCase() : "—")
+                title: "GENERAL"
+                tip: "Todo lo que suena en el PC. El volumen de los audífonos está en ENTRADAS Y SALIDAS"
                 Repeater {
                     model: page.outputGroups
                     Strip {
@@ -174,10 +169,9 @@ ScrollView {
                         required property var modelData
                         required property int index
                         title: modelData.label
-                        subtitle: page.m.sink && page.m.sink.isPro && modelData.channels[0] === 0 ? "las apps" : ""
-                        faderTip: page.isEvo
-                            ? "Volumen de lo que el PC manda a la EVO. El de cada salida de audífonos está en ENTRADAS Y SALIDAS"
-                            : "Volumen de la salida"
+                        compact: true
+                        subtitle: page.m.sink ? page.m.sink.label : ""
+                        faderTip: "Volumen de todo lo que suena en el PC"
                         standard: page.standardVolume
                         value: page.m.sink ? page.groupVolume(modelData.channels) : 0
                         valueText: F.percent(value)

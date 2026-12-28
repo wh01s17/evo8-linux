@@ -168,15 +168,16 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   preamps, monitor y perfiles. Las escrituras se aplican al modelo al instante,
   se agrupan 60 ms por clave y el valor sondeado de esa clave se ignora 1,5 s.
 - Volúmenes en la escala de PulseAudio (raw/65536), como pavucontrol.
-- Pestañas: SONIDO DEL PC (`SystemPage.qml`: entradas con PRE, volumen de
+- Pestañas: SONIDO DEL PC (`SystemPage.qml`: solo lo del PC, sin preamp
+  ni salidas físicas, que se confundían con las de la EVO; entradas con volumen de
   canal de la fuente `pro-input-0`, S y M (`gui/inputs.py`: silencio = canal a
-  0), ícono (`icons.js`), medidor y monitor; apps; salida;
+  0), ícono (`icons.js`), medidor y monitor; apps; volumen general;
   perfiles), MICRÓFONO VIRTUAL (`MezclaPage.qml`: interruptor arriba;
   encendido, ganancias 1-2, COMP con OÍR/SINC/Calibrar, `AppShare.qml` para
   mandar apps a Compartido, MEZCLA con su monitor), ENTRADAS Y SALIDAS
-  (`HardwarePage.qml`, antes EVO 8: vista Niveles con preamp, 48 V, silencio y
-  volumen de las dos salidas; vista Qué suena en cada salida con la mezcla
-  interna y Avanzado), ACERCA DE.
+  (`HardwarePage.qml`, antes EVO 8: vista Diagrama (`IoDiagram.qml`) con
+  entradas, salidas y un cable por fuente que suena en cada una; vista Mezcla
+  fina con la mezcla interna y Avanzado), ACERCA DE.
   `--mezcla` / `--evo` abren en esas pestañas.
 - Medidores: un `pw-record --raw` por fuente, con `node.name = evo8.meter.*`:
   las 4 entradas de la EVO directo (`--channel-map AUX0..3`, **no pasivo**,

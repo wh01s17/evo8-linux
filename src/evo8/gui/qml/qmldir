@@ -5,6 +5,7 @@ Segments 1.0 Segments.qml
 GlyphButton 1.0 GlyphButton.qml
 LetterButton 1.0 LetterButton.qml
 InputIcon 1.0 InputIcon.qml
+ValueField 1.0 ValueField.qml
 VMeter 1.0 VMeter.qml
 Strip 1.0 Strip.qml
 StripGroup 1.0 StripGroup.qml
@@ -13,6 +14,7 @@ CardProfiles 1.0 CardProfiles.qml
 SystemPage 1.0 SystemPage.qml
 MezclaPage 1.0 MezclaPage.qml
 AppShare 1.0 AppShare.qml
+IoDiagram 1.0 IoDiagram.qml
 HardwarePage 1.0 HardwarePage.qml
 Tip 1.0 Tip.qml
 HwMixStrip 1.0 HwMixStrip.qml
