@@ -8,6 +8,8 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ## [Sin publicar]
 
+## [0.9.0] - 2026-12-28
+
 ### Agregado
 
 - **Reiniciar la EVO 8** desde ACERCA DE (o con `evoctl hw restart`), sin tocar
@@ -302,7 +304,8 @@ Primera versión publicada.
 - CI en GitHub Actions: tests en Arch, paquete de Arch con `namcap` y el wheel
   instalado y probado en Ubuntu con Python 3.11 y 3.13.
 
-[Sin publicar]: https://github.com/wh01s17/evo8-linux/compare/v0.8.2...HEAD
+[Sin publicar]: https://github.com/wh01s17/evo8-linux/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/wh01s17/evo8-linux/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/wh01s17/evo8-linux/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/wh01s17/evo8-linux/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/wh01s17/evo8-linux/compare/v0.7.1...v0.8.0

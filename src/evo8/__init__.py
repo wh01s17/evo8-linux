@@ -1,3 +1,3 @@
 """Audient EVO 8 on Linux."""
 
-__version__ = "0.8.2"
+__version__ = "0.9.0"
