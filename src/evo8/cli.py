@@ -10,7 +10,7 @@ import argparse
 import json
 import sys
 
-from . import about, alsa, apps, calibrate, mix, monitor
+from . import about, alsa, apps, calibrate, devices, mix, monitor
 
 
 def _json(value) -> None:
@@ -96,6 +96,15 @@ def build_parser() -> argparse.ArgumentParser:
     shs.add_parser("list", help="node ids en Compartido, uno por línea")
     for name in ("on", "off"):
         shs.add_parser(name).add_argument("node_id")
+
+    dv = sub.add_parser("devices", help="otros micrófonos y salidas, y cuáles se graban en REAPER")
+    dvs = dv.add_subparsers(dest="action", required=True)
+    dvs.add_parser("list", help="micrófonos, salidas y sus entradas en REAPER, JSON")
+    dvs.add_parser("use", help="oír las apps en esta salida").add_argument("name", help="parte del nombre")
+    s = dvs.add_parser("reaper", help="grabar un micrófono en REAPER, en su propia entrada")
+    s.add_argument("name", help="parte del nombre")
+    s.add_argument("state", choices=("on", "off"))
+    dvs.add_parser("connect", help="volver a conectar a REAPER los micrófonos elegidos")
 
     pf = sub.add_parser("profiles", help="perfiles de las tarjetas de sonido")
     pfs = pf.add_subparsers(dest="action", required=True)
@@ -221,6 +230,17 @@ def _dispatch(a) -> int:
                 print(nid)
         else:
             apps.share(a.node_id, a.action == "on")
+    elif a.cmd == "devices":
+        from .gui import snapshot
+        now = snapshot.take()
+        if a.action == "list":
+            _json({"mics": now["mics"], "speakers": now["speakers"], "reaper": devices.reaper()})
+        elif a.action == "use":
+            devices.use_speaker(devices.find(now["speakers"], a.name)["name"])
+        elif a.action == "reaper":
+            _json(devices.set_reaper(devices.find(now["mics"], a.name)["name"], a.state == "on"))
+        else:
+            _json(devices.sync_reaper())
     elif a.cmd == "profiles":
         if a.action == "list":
             _json(apps.card_profiles())

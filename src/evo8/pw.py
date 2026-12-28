@@ -108,6 +108,18 @@ def links_from(port: str) -> list[str]:
     return targets
 
 
+def links() -> dict[str, list[str]]:
+    """Every link: output port -> the input ports it feeds."""
+    found: dict[str, list[str]] = {}
+    current = ""
+    for line in run("pw-link", "-l").splitlines():
+        if line and not line[0].isspace() and not line.startswith("|"):
+            current = line.strip()
+        elif (s := line.strip()).startswith("|->"):
+            found.setdefault(current, []).append(s[3:].strip())
+    return found
+
+
 def link(src: str, dst: str) -> None:
     # --wait: return once the link exists, so a listing right after sees it.
     run("pw-link", "--wait", src, dst)

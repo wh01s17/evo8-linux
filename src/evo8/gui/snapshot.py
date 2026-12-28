@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 
-from .. import mix, monitor, pw
+from .. import devices, mix, monitor, pw
 
 NORM = 65536
 # Our own plumbing and helpers never show up as "apps".
@@ -60,6 +60,8 @@ def build(sinks: list[dict], sources: list[dict], inputs: list[dict], default_si
         "mezcla": None,
         "escucha": None,
         "streams": [],
+        "mics": devices.mics(sources),
+        "speakers": devices.speakers(sinks, default_sink),
     }
     if sink:
         props = sink.get("properties") or {}
