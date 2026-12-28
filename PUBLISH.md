@@ -27,8 +27,8 @@ Una versión publicada en PyPI **no se puede reemplazar** ni volver a subir.
 
 1. `main` al día y el CI del último commit en verde
    (https://github.com/wh01s17/evo8-linux/actions).
-2. Probar en tu equipo: `make test`, abrir la ventana y recorrer las tres
-   pestañas. Si cambió algo del USB, probarlo con la EVO siguiendo las reglas
+2. Probar en tu equipo: `make test`, abrir la ventana y recorrer todas las
+   pestañas, también con la ventana angosta. Si cambió algo del USB, probarlo con la EVO siguiendo las reglas
    de seguridad de `plan.md` (§6). **Nunca mientras estés usando el audio** (grabando, transmitiendo o en una llamada).
 3. **`CHANGELOG.md`**:
    - Pasa lo que está en `## [Sin publicar]` a una sección nueva
@@ -81,6 +81,8 @@ git push origin vX.Y.Z
       `evoctl --version` y `evoctl setup --dry-run`.
 - [ ] ACERCA DE muestra la versión nueva.
 - [ ] Tu PC: `pipx upgrade evo8-linux && evoctl setup`, y reabre la ventana.
+      PyPI puede tardar unos minutos en mostrar la versión nueva: si dice que
+      ya tienes la última, repítelo.
 - [ ] **AUR** (si el paquete está publicado ahí): `evo8-linux-git` toma la
       versión de git solo; sube `pkgrel` solo si cambió el PKGBUILD, regenera
       `.SRCINFO` (`makepkg --printsrcinfo > .SRCINFO`) y haz push al repo del

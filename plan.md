@@ -210,7 +210,7 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   entradas, salidas y un cable por fuente que suena en cada una; vista Mezcla
   fina con la mezcla interna y Avanzado), OTROS DISPOSITIVOS
   (`DevicesPage.qml`, `devices.py`), ACERCA DE.
-  `--mezcla` / `--evo` abren en esas pestañas.
+  `--mezcla` / `--evo` / `--otros` abren en esas pestañas.
 - Medidores: un `pw-record --raw` por fuente, con `node.name = evo8.meter.*`:
   las 4 entradas de la EVO directo (`--channel-map AUX0..3`, **no pasivo**,
   para que se muevan con la Mezcla apagada; **sin** `node.dont-fallback`:
@@ -220,8 +220,10 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
 - Hardware: cambios en espera; "Aplicar a la EVO" hace una sola sesión USB y
   relee. El último estado leído se guarda en `state.json` (`hw`).
 - QML sin dependencias del shell: `Theme.qml` (singleton), `PixelSlider`,
-  `Toggle`, `GlyphButton`, `VMeter`, `Strip`, `SystemPage`, `MezclaPage`,
-  `AppShare`, `HardwarePage`, `AboutPage`.
+  `Toggle`, `Segments`, `Pill`, `Level`, `ValueField`, `GlyphButton`,
+  `VMeter`, `Strip`, `StripGroup`, `ScrollList`, `CardProfiles`, `AppShare`,
+  `IoDiagram`, y una página por pestaña (`SystemPage`, `MezclaPage`,
+  `HardwarePage`, `DevicesPage`, `AboutPage`).
 - ACERCA DE (`about.py`): solo lee archivos (metadatos, sysfs para el
   firmware, rutas de config). Nunca habla con la EVO por USB. La versión sale
   de `evo8.__version__` (pyproject la toma de ahí); `evoctl --version`.
@@ -302,8 +304,11 @@ MonitorController del EVO 16 (no aplica al EVO 8).
 - Calibración de sincronía (análisis probado con señal sintética: 85 ms → 85 ms).
 - Transporte USB y `evoctl hw loopback get|set`, `evoctl hw mix get|set`.
 - Tests (`make test`): parseo de pw-link/amixer, preamp, calibración,
-  snapshot de la ventana, perfiles y arranque de la ventana (ambas pestañas,
-  en un subproceso con límite de tiempo; requiere PySide6).
+  snapshot de la ventana, perfiles y la ventana (en un subproceso con límite
+  de tiempo; requiere PySide6): arranque de todas las pestañas, que quepan a
+  720, 960 y 1640 px, y que la rueda desplace las listas sin tocar volúmenes.
+  El CI usa otras tipografías que esta máquina: un texto más ancho no debe
+  empujar nada (ya frenó dos versiones).
 - Repo público: https://github.com/wh01s17/evo8-linux
 - Preamps guardados: la EVO vuelve a -8 dB tras un corte de energía;
   `evoctl apply` los restaura.

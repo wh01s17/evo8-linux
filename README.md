@@ -87,7 +87,9 @@ aparece en las apps y el resto del sonido no cambia.
   instrumento llega con otro. *Calibrar* mide ese desfase mientras tocas
   sobre un click y lo compensa retrasando la música solo hacia la Mezcla.
 - **Monitor de la Mezcla**: escuchar el micrófono tal como lo reciben las
-  apps.
+  apps. Si sumaste un micrófono que no es de la EVO, tarda cerca de 1,7
+  segundos en sonar: espera a que ese micrófono se asiente, para que no se oiga
+  un ruido.
 
 ![La pestaña MICRÓFONO VIRTUAL encendida: el interruptor arriba, las entradas 1-2 y un micrófono USB con la ✕ para quitarlos y el + para agregar otro, cuánto entra de Compartido, el retardo de sincronía con Calibrar, las apps que se pueden mandar a Compartido y la Mezcla con su monitor](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/mezcla.png)
 
@@ -301,6 +303,11 @@ están descritas en [Qué hace](#qué-hace); estos controles valen en todas:
   volumen de una salida permite escribirlos. Se ajustan al rango del control
   (el preamp, −8 a +50 dB) en pasos de 0,5 dB. Enter o un
   clic afuera aplican; Esc cancela.
+- **Rueda del mouse**: sobre un control, sube o baja su valor. Dentro de una
+  lista o una pestaña que se desplaza solo la desplaza, para no cambiar un
+  volumen sin querer.
+- **Listas largas** (perfiles, apps, micrófonos, salidas): se desplazan solas,
+  con su barra a la vista. Si no caben todas las apps en una fila, ocupan más.
 - **Silenciar**: el ícono del parlante (**M** en las entradas), o clic derecho
   en el fader.
 - **Solo**: **S** deja sonando esa entrada y calla las demás; otro clic lo
