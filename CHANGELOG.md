@@ -8,6 +8,19 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ## [Sin publicar]
 
+## [0.8.2] - 2026-12-28
+
+### Corregido
+
+- Las listas largas se desplazan solas y con su barra a la vista, sin mover el
+  resto de la pestaña: los PERFILES y las apps en APPS Y LLAMADAS, las apps que
+  van a Compartido, los micrófonos y las salidas en OTROS DISPOSITIVOS.
+- Al bajar con la rueda ya no se cambia el volumen que quede bajo el puntero.
+- Las pestañas se acomodan a una ventana angosta en vez de desplazarse hacia el
+  lado; solo lo hace MICRÓFONO VIRTUAL, si juntas ahí muchos micrófonos. Antes
+  su tira MEZCLA podía quedar fuera de la vista.
+- En ENTRADAS Y SALIDAS, el botón *Avanzado* ya no sale cortado.
+
 ## [0.8.1] - 2026-12-28
 
 ### Corregido
@@ -281,7 +294,8 @@ Primera versión publicada.
 - CI en GitHub Actions: tests en Arch, paquete de Arch con `namcap` y el wheel
   instalado y probado en Ubuntu con Python 3.11 y 3.13.
 
-[Sin publicar]: https://github.com/wh01s17/evo8-linux/compare/v0.8.1...HEAD
+[Sin publicar]: https://github.com/wh01s17/evo8-linux/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/wh01s17/evo8-linux/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/wh01s17/evo8-linux/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/wh01s17/evo8-linux/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/wh01s17/evo8-linux/compare/v0.7.0...v0.7.1

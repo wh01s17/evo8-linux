@@ -230,6 +230,10 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   disponible. Con `StackLayout` las vistas juntas bloqueaban Qt antes del
   primer fotograma. `make test` comprueba el arranque y el paso por cada
   pestaña si está instalado PySide6.
+- **Desplazamiento**: a su tamaño normal cada pestaña cabe entera; lo que crece
+  (perfiles, apps, micrófonos, salidas) va en un `ScrollList`, que se desplaza
+  solo. Con la ventana angosta los grupos pasan abajo, no hacia el lado. La
+  rueda no mueve un `PixelSlider` que está dentro de algo que se desplaza.
 - Se cambia de pestaña con `opacity` + `enabled`, **no** con `visible`:
   `visible` avisa a los ~2000 elementos de la página y cada `Row`/`Column` de
   celdas (faders de puntos, medidores) se reordena una vez por hijo. Medido:
@@ -396,7 +400,7 @@ EVO8_MIXER_INSTANCE=dev PYTHONPATH=src python3 -m evo8.gui.app   # la ventana de
 - **Publicar una versión**: seguir `PUBLISH.md` (changelog, versión, tag).
   El tag `vX.Y.Z` dispara `.github/workflows/release.yml`: PyPI (trusted
   publishing, entorno `pypi`) y la release de GitHub con la sección de
-  `CHANGELOG.md` (`tools/release_notes.py`). Última publicada: **0.8.1**
+  `CHANGELOG.md` (`tools/release_notes.py`). Última publicada: **0.8.2**
   (2026-12-28, https://pypi.org/project/evo8-linux/).
 - Mientras se trabaja, anotar los cambios visibles en `## [Sin publicar]` de
   `CHANGELOG.md`.
