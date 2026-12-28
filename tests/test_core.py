@@ -137,12 +137,72 @@ class MezclaInputs(unittest.TestCase):
         state.save("1", 2.0)
         state.save("inputs", [2, 4])
         with mock.patch.object(pw, "props_params", return_value=[]):
-            mix.apply()
+            with mock.patch.object(pw, "node_ids", return_value={}):
+                mix.apply()
         live = self.live()
         self.assertEqual(live["mix:Gain 1"], 0.0)     # saved 2.0, but out of the Mezcla
         self.assertEqual(live["mix:Gain 2"], 1.0)
         self.assertEqual(live["mix:Gain 5"], 0.0)
         self.assertEqual(live["mix:Gain 6"], 1.0)
+
+
+class MezclaMics(MezclaInputs):
+    """The other microphones, in the four slots after the EVO's gains."""
+    USB, CAM = ("alsa_input.usb-K690", "FIFINE K690"), ("alsa_input.usb-cam", "Webcam")
+
+    def setUp(self):
+        super().setUp()
+        self.nodes = {mix.SUM_NODE: 44, **{n: 60 + i for i, n in enumerate(mix.MIC_NODES)}}
+        mock.patch.object(pw, "node_ids", side_effect=lambda: dict(self.nodes)).start()
+        self.target = mock.patch.object(pw, "set_target").start()
+        self.links = mock.patch.object(pw, "links", return_value={}).start()
+        self.unlink = mock.patch.object(pw, "unlink").start()
+
+    def held(self) -> list:
+        return [m and m["label"] for m in mix.mics()]
+
+    def test_add_and_remove_a_microphone(self):
+        mix.set_mic(*self.USB, True)
+        mix.set_mic(*self.CAM, True)
+        self.assertEqual(self.held(), ["FIFINE K690", "Webcam", None, None])
+        self.assertEqual([c.args for c in self.target.call_args_list], [(60, self.USB[0]), (61, self.CAM[0])])
+        self.assertEqual(self.live(), {"mics:Gain 1": 1.0, "mics:Gain 2": 1.0})
+        mix.set_gain(7, 1.4)
+        self.links.return_value = {"alsa_input.usb-K690:capture_FL": ["mezcla.mic1:input_FL", "REAPER:in7"]}
+        mix.set_mic(*self.USB, False)
+        self.assertEqual(self.live()["mics:Gain 1"], 0.0)
+        self.assertEqual(self.target.call_args.args, (60, None))
+        self.unlink.assert_called_once_with("alsa_input.usb-K690:capture_FL", "mezcla.mic1:input_FL")
+        self.assertEqual(self.held(), [None, "Webcam", None, None])      # the other keeps its slot
+        mix.set_mic("alsa_input.x", "Otro", True)                        # and its level is not inherited
+        self.assertEqual(self.live()["mics:Gain 1"], 1.0)
+        mix.set_mic(*self.USB, True)
+        self.assertEqual(self.live()["mics:Gain 3"], 1.4)
+
+    def test_only_four_fit(self):
+        for n in range(4):
+            mix.set_mic(f"m{n}", f"M{n}", True)
+        with self.assertRaisesRegex(mix.MixError, "hasta 4"):
+            mix.set_mic("m5", "M5", True)
+
+    def test_running_from_an_older_config(self):
+        self.nodes = {mix.SUM_NODE: 44}
+        with self.assertRaisesRegex(mix.MixError, "evoctl setup"):
+            mix.set_mic(*self.USB, True)
+        self.assertEqual(self.held(), [None] * 4)
+        with mock.patch.object(pw, "props_params", return_value=[{"params": ["mix:Gain 1", 1.0, "mix:Gain 6", 0.0]}]):
+            self.assertEqual(len(mix.gains()), 6)
+
+    def test_chosen_while_off_and_restored_when_on(self):
+        nodes, self.nodes = self.nodes, {}
+        mix.set_mic(*self.USB, True)
+        self.target.assert_not_called()
+        self.nodes = nodes
+        state.save("micLevels", {self.USB[0]: 0.7})
+        with mock.patch.object(pw, "props_params", return_value=[]):
+            mix.apply()
+        self.target.assert_called_once_with(60, self.USB[0])
+        self.assertEqual(self.live()["mics:Gain 1"], 0.7)
 
 
 class Preamp(unittest.TestCase):

@@ -48,6 +48,13 @@ def node_id(name: str) -> int | None:
     return None
 
 
+def node_ids() -> dict[str, int]:
+    """Every node: name -> id."""
+    return {props["node.name"]: obj["id"] for obj in dump()
+            if obj.get("type") == "PipeWire:Interface:Node"
+            and "node.name" in (props := (obj.get("info") or {}).get("props") or {})}
+
+
 def props_params(object_id: int) -> list[dict]:
     """Every Props entry of a node. Read from the full dump: `pw-dump <id>`
     returns before a node run by another client (the Mezcla's own process)
@@ -127,6 +134,15 @@ def link(src: str, dst: str) -> None:
 
 def unlink(src: str, dst: str) -> None:
     run("pw-link", "-d", src, dst)
+
+
+def set_target(object_id: int, target: str | None) -> None:
+    """Live: which device a stream is connected to; None gives back the one in
+    its config. By name, so it reconnects when the device returns."""
+    if target is None:
+        run("pw-metadata", "-d", str(object_id), "target.object")
+    else:
+        run("pw-metadata", str(object_id), "target.object", target)
 
 
 # ---- pactl ----

@@ -41,13 +41,16 @@ def build_parser() -> argparse.ArgumentParser:
                        ("toggle", "cambiar")):
         mzs.add_parser(name, help=text)
     mzs.add_parser("inputs", help="entradas de la EVO que están en la Mezcla, en JSON")
-    for name, text in (("add", "agregar una entrada de la EVO a la Mezcla"),
-                       ("remove", "quitar una entrada de la Mezcla")):
-        mzs.add_parser(name, help=text).add_argument("input", type=int, choices=range(1, mix.INPUTS + 1))
+    mzs.add_parser("mics", help="otros micrófonos que están en la Mezcla, en JSON")
+    for name, text in (("add", "agregar una entrada de la EVO u otro micrófono a la Mezcla"),
+                       ("remove", "quitar una entrada o un micrófono de la Mezcla")):
+        mzs.add_parser(name, help=text).add_argument(
+            "input", help=f"entrada de la EVO (1-{mix.INPUTS}) o parte del nombre de otro micrófono")
 
-    m = sub.add_parser("mix", help="ganancias de la Mezcla (1-2 entradas 1-2, 3-4 Compartido L/R, 5-6 entradas 3-4)")
+    m = sub.add_parser("mix", help="ganancias de la Mezcla (1-2 entradas 1-2, 3-4 Compartido L/R, 5-6 entradas 3-4, "
+                                   "7-10 otros micrófonos)")
     ms = m.add_subparsers(dest="action", required=True)
-    ms.add_parser("get", help="las seis ganancias, en JSON")
+    ms.add_parser("get", help="todas las ganancias, en JSON")
     s = ms.add_parser("set", help="una ganancia, lineal 0..4")
     s.add_argument("n", type=int, choices=range(1, mix.GAIN_COUNT + 1))
     s.add_argument("gain", type=float)
@@ -163,11 +166,20 @@ def _dispatch(a) -> int:
             print(mix.service_status())
         elif a.action == "inputs":
             _json(mix.inputs())
-        elif a.action in ("add", "remove"):
-            mix.set_input(a.input, a.action == "add")
-        else:
+        elif a.action == "mics":
+            _json([m["label"] for m in mix.mics() if m])
+        elif a.action in ("on", "off", "toggle"):
             on = {"on": True, "off": False}.get(a.action, mix.service_status() != "on")
             mix.set_enabled(on)
+        elif a.input.isdigit():
+            mix.set_input(int(a.input), a.action == "add")
+        elif a.action == "add":
+            from .gui import snapshot
+            mic = devices.find(snapshot.take()["mics"], a.input)
+            mix.set_mic(mic["name"], mic["label"], True)
+        else:           # from the Mezcla's own list: it may be unplugged
+            mic = devices.find([m for m in mix.mics() if m], a.input)
+            mix.set_mic(mic["name"], mic["label"], False)
     elif a.cmd == "mix":
         if a.action == "get":
             _json(mix.gains())
