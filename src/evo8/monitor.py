@@ -22,11 +22,15 @@ process; they last until turned off or PipeWire restarts.
 from __future__ import annotations
 
 import os
+import time
 
 from . import mix, pw, state
 
 SOURCE_PORT = f"{mix.MIX_SOURCE}:capture_MONO"
 QUANTUM = int(os.environ.get("EVO8_MONITOR_QUANTUM", "128"))
+# A microphone that is not the EVO's crackles while it takes a new quantum:
+# measured on a USB one, mostly in the first 0.1 s, now and then up to 1.1 s.
+SETTLE_S = 1.2
 INPUT_SOURCE = os.environ.get("EVO8_INPUT_SOURCE", "alsa_input.usb-Audient_EVO8-00.pro-input-0")
 
 # Present while the full monitor is on. If its links vanish without `off`
@@ -34,6 +38,9 @@ INPUT_SOURCE = os.environ.get("EVO8_INPUT_SOURCE", "alsa_input.usb-Audient_EVO8-
 # undoes the rest: the muted listening stream and the forced quantum.
 MARKER = state.runtime_dir() / "evo8-monitor"
 INPUTS_FILE = state.runtime_dir() / "evo8-monitor-inputs"
+# Present while turn_on waits for the microphones: the quantum is lowered but
+# nothing is linked yet, and another process must not take that for a leftover.
+STARTING = state.runtime_dir() / "evo8-monitor-starting"
 
 # The wh01s17 shell scripts kept the same state under other names; adopt it.
 _LEGACY_MARKER = state.runtime_dir() / "wh01s17-mix-monitor"
@@ -112,14 +119,40 @@ def _sync_port(port: str, want: set[str]) -> None:
         pw.link(port, t)
 
 
+def _settle_first() -> None:
+    """Lower the quantum before anything is heard, not after, and let the other
+    microphones get over it. Nothing to wait for with only the EVO's inputs, or
+    when the quantum stays as it is."""
+    mix.steady_mics()
+    if is_on() or not low_quantum_ok() or pw.force_quantum() != 0:
+        return
+    STARTING.touch()
+    pw.set_force_quantum(QUANTUM)
+    if any(mix.mics()):
+        time.sleep(SETTLE_S)
+
+
+def _starting() -> bool:
+    try:
+        return time.time() - STARTING.stat().st_mtime < 2 * SETTLE_S
+    except OSError:
+        return False
+
+
 def turn_on() -> None:
     if not available():
         raise MonitorError("unavailable")
     ports = pw.sink_ports()
     if not ports:
         raise MonitorError("the selected output has no playback ports")
-    mix.steady_mics()           # before the quantum changes
-    _sync_port(SOURCE_PORT, set(ports))
+    try:
+        _settle_first()
+        _sync_port(SOURCE_PORT, set(ports))
+    except Exception:
+        STARTING.unlink(missing_ok=True)
+        update_quantum()        # nothing to hear: give the quantum back
+        raise
+    STARTING.unlink(missing_ok=True)
     if not all(s.mute for s in _listen_inputs()):
         _set_listen_mute(True)
     MARKER.touch()
@@ -218,7 +251,7 @@ def update_quantum() -> None:
     """Hold the low quantum while anything is monitored on an output that can
     take it. Only our own value is ever undone, never one something else forced."""
     current = pw.force_quantum()
-    if (is_on() or _any_input_linked()) and low_quantum_ok():
+    if (is_on() or _any_input_linked() or _starting()) and low_quantum_ok():
         if current == 0:
             pw.set_force_quantum(QUANTUM)
     elif current == QUANTUM:

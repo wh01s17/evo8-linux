@@ -170,6 +170,11 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   fuerza `clock.force-quantum` = 128 (`EVO8_MONITOR_QUANTUM`), salvo si la
   salida es Bluetooth (`bluez_output.*`): el quantum es global y ahí
   entrecortaba todo. `status` lo revisa también con el general encendido.
+  El quantum se baja **antes** de enlazar: un micrófono que no es de la EVO
+  chasquea mientras se reacomoda (medido con el FIFINE: casi siempre los
+  primeros 0,1 s, a veces hasta 1,1 s; con la EVO sola, nada). Con uno en la
+  Mezcla se esperan 1,2 s (`SETTLE_S`); `evo8-monitor-starting` evita que otro
+  proceso devuelva el quantum durante la espera.
 - Por entrada: enlaza `…pro-input-0:capture_AUXn` a la salida; las entradas
   pedidas se guardan en `$XDG_RUNTIME_DIR/evo8-monitor-inputs`; mientras el
   general está encendido se suspenden.
