@@ -69,8 +69,9 @@ def set_preamp(n: int, db: float) -> None:
     state.save("preamp", saved)
 
 
-def restore_preamp() -> None:
-    saved = state.load().get("preamp") or {}
+def restore_preamp(gains: dict[str, float] | None = None) -> None:
+    """Put back the saved preamps, or `gains` ({"1": dB, ...}) instead."""
+    saved = (state.load().get("preamp") or {}) if gains is None else gains
     try:
         c = _control(PREAMP_CONTROL)
     except AlsaError:

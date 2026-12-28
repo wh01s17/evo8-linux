@@ -55,6 +55,24 @@ def find_device():
     return dev
 
 
+def reset() -> None:
+    """USB port reset (no class request): the device starts over and the
+    kernel hands it back to snd-usb-audio."""
+    usb = _usb()
+    dev = find_device()
+    try:
+        dev.reset()
+    except usb.core.USBError as e:
+        # LIBUSB_ERROR_NOT_FOUND / NO_DEVICE: it did reset, and came back as a
+        # new device. The old card may still be there for an instant.
+        if e.backend_error_code not in (-5, -4):
+            raise UsbError(f"no se pudo reiniciar la EVO 8: {e}") from e
+        time.sleep(1.0)
+    finally:
+        with contextlib.suppress(Exception):
+            usb.util.dispose_resources(dev)
+
+
 class Session:
     """Requests on a device whose audio interfaces we hold."""
 

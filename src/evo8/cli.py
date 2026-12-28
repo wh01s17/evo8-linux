@@ -137,6 +137,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("output", type=int)
     s.add_argument("db")
 
+    hws.add_parser("restart", help="reiniciar la EVO 8 y devolverle sus ajustes (corta su audio ~1 s)")
+
     st = sub.add_parser("setup", help="instalar la config de PipeWire, el servicio y el menú en tu usuario (tras pip/pipx)")
     st.add_argument("--remove", action="store_true", help="quitar lo que instaló setup")
     st.add_argument("--dry-run", action="store_true", help="mostrar qué haría sin tocar nada")
@@ -260,7 +262,12 @@ def _dispatch(a) -> int:
             apps.set_card_profile(a.card, a.profile)
     elif a.cmd == "hw":
         from . import hw
-        if a.area == "input":
+        if a.area == "restart":
+            from . import restart
+            result = restart.restart()
+            _remember_hw(result["hw"])
+            print(restart.summary(result))
+        elif a.area == "input":
             if a.action == "get":
                 _json(hw.inputs_get())
             else:

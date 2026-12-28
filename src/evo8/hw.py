@@ -146,10 +146,10 @@ def apply(changes: list[tuple[int, int, float]], loopback: str | None,
         return _read(s)
 
 
-def restore(saved: dict) -> dict:
+def restore(saved: dict, mute: dict[int, bool] | None = None) -> dict:
     """Put back a saved {mix, loopback} (from state.json "hw") in one session,
     with the PC pairs' cross-feed always off (a saved matrix read from a fresh
-    EVO still has it). Phantom power is never restored: sending 48 V to
+    EVO still has it), and the given input mutes. Phantom power is never restored: sending 48 V to
     whatever is plugged in now is not safe to assume. Returns what the EVO
     then holds."""
     matrix = saved.get("mix")
@@ -159,7 +159,7 @@ def restore(saved: dict) -> dict:
     cross = set(PC_CROSS_FEED)
     changes = [c for c in changes if c[:2] not in cross] + [(i, o, MIXER_OFF_DB) for i, o in PC_CROSS_FEED]
     loopback = saved.get("loopback") if saved.get("loopback") in LOOPBACK_SOURCES else None
-    return apply(changes, loopback)
+    return apply(changes, loopback, mute=mute)
 
 
 def saved_form(result: dict, read_at: str) -> dict:
