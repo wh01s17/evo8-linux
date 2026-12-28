@@ -173,7 +173,10 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   0), ícono (`icons.js`), medidor y monitor; apps; salida;
   perfiles), MICRÓFONO VIRTUAL (`MezclaPage.qml`: interruptor arriba;
   encendido, ganancias 1-2, COMP con OÍR/SINC/Calibrar, `AppShare.qml` para
-  mandar apps a Compartido, MEZCLA con su monitor), EVO 8, ACERCA DE.
+  mandar apps a Compartido, MEZCLA con su monitor), ENTRADAS Y SALIDAS
+  (`HardwarePage.qml`, antes EVO 8: vista Niveles con preamp, 48 V, silencio y
+  volumen de las dos salidas; vista Qué suena en cada salida con la mezcla
+  interna y Avanzado), ACERCA DE.
   `--mezcla` / `--evo` abren en esas pestañas.
 - Medidores: un `pw-record --raw` por fuente, con `node.name = evo8.meter.*`:
   las 4 entradas de la EVO directo (`--channel-map AUX0..3`, **no pasivo**,
@@ -229,7 +232,7 @@ Detalle completo en `docs/protocolo-usb.md`. Resumen:
 | 60, selector 1 | Mezcla de monitoreo 10×4, canal = `entrada*4+salida`, s16 dB×256, -128 = off | **Lectura/escritura confirmadas**; orden de entradas por confirmar con audio |
 | 58 | Controles por entrada, 4 bytes, canal = entrada-1: CS0 phantom 48 V, CS1 ganancia (dB×256), CS2 mute, CS3 link estéreo, CS4 bitmask (bit0 Smart Gain) | CS0, CS1 y CS2 **confirmados** (phantom con el botón físico; mute escritura/lectura); CS3/CS4 según la app |
 | 59 | Salida, 4 bytes: CS0 volumen (dB×256), CS1 mute (según la app). Lee CS0=-127 dB y CS2=1 sin interpretar | **CS ≥ 3 cuelga el firmware** |
-| 11 / 10 | FU: preamp ("Mic Playback Volume") / volumen de salida | Ya en ALSA |
+| 11 / 10 | FU: preamp ("Mic Playback Volume") / volumen de salida ("EVO8  Playback Volume": canales 1-2 = audífonos 1 y salidas 1-2, 3-4 = audífonos 2 y salidas 3-4) | Ya en ALSA, sin cortes (`alsa.py`). **Confirmado** girando la perilla con cada salida elegida |
 | 50, 57 | XU sin mapear (50 alimenta al Mixer Unit) | Pendiente |
 
 Los selectores de los envoltorios de EVO.exe (0x6589e0…0x658f10) están

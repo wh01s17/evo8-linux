@@ -3,7 +3,8 @@
 Everything slow (pactl, pw-cli, amixer, USB) runs on one worker thread, in
 order, so the window never blocks and writes never overtake each other.
 
-* Reads: a 1 s poll for PulseAudio state (devices, streams, volumes) and a 3 s
+* Reads: a 1 s poll for PulseAudio state (devices, streams, volumes) and the
+  EVO's output volumes (its knob turns them too), and a 3 s
   poll for the rest (whether the Mezcla is on, its gains and sync delay,
   preamps, monitor, profiles).
 * Writes: sliders change the model at once (so the control does not jump) and
@@ -65,6 +66,10 @@ def _safe(fn, default=None):
         return default
 
 
+def _fast_read() -> dict:
+    return dict(snapshot.take(), outputs=_safe(alsa.outputs))
+
+
 def _slow_read() -> dict:
     service = _safe(mix.service_status, "missing")
     running = service in ("on", "legacy")
@@ -91,7 +96,7 @@ class Backend(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._model: dict = {
-            "gains": None, "delayMs": None, "preamp": None, "monitor": "",
+            "gains": None, "delayMs": None, "preamp": None, "outputs": None, "monitor": "",
             "inputMonitors": [], "cards": [], "sink": None, "source": None, "mezcla": None,
             "inputSolo": [], "inputCut": [], "inputIcons": [""] * mix.INPUTS,
             "mezclaService": "", "mezclaBusy": False, "mezclaInputs": list(mix.DEFAULT_INPUTS),
@@ -188,7 +193,7 @@ class Backend(QObject):
     def _poll(self) -> None:
         if "fast" not in self._inflight:
             self._inflight.add("fast")
-            self._worker.submit("fast", snapshot.take)
+            self._worker.submit("fast", _fast_read)
         if self._tick % SLOW_EVERY == 0 and "slow" not in self._inflight:
             self._inflight.add("slow")
             self._worker.submit("slow", _slow_read)
@@ -375,6 +380,33 @@ class Backend(QObject):
         gains[index] = db
         self._local("preamp", dict(pre, gains=gains))
         self._queue(f"preamp{index}", alsa.set_preamp, index + 1, db)
+
+    @Slot(int, float)
+    def setOutput(self, index: int, db: float) -> None:
+        """Volume of a physical output of the EVO (0 = headphones 1, 1 = 2)."""
+        self._local_output(index, db)
+        self._queue(f"output{index}", alsa.set_output, index + 1, db)
+
+    @Slot(int)
+    def toggleOutputMute(self, index: int) -> None:
+        out = self._model["outputs"]
+        if not out:
+            return
+        on = not out["muted"][index]
+        if on:
+            back = list(out["back"])
+            back[index] = out["levels"][index]
+            self._model["outputs"] = dict(out, back=back)
+        self._local_output(index, out["min"] if on else out["back"][index])
+        self._queue(f"output-mute{index}", alsa.set_output_mute, index + 1, on)
+
+    def _local_output(self, index: int, db: float) -> None:
+        out = self._model["outputs"]
+        if not out:
+            return
+        levels, muted = list(out["levels"]), list(out["muted"])
+        levels[index], muted[index] = db, db <= out["min"]
+        self._local("outputs", dict(out, levels=levels, muted=muted))
 
     @Slot(float)
     def setDelay(self, ms: float) -> None:

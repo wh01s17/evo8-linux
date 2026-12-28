@@ -10,11 +10,14 @@ import "format.js" as F
 //   value + reset
 //   optional bottom control (Compartido's sync delay) + reset
 //   optional MONITOR switch
+//   any extra items declared inside the strip
 Item {
     id: strip
     property string title: ""
     property string subtitle: ""
     property bool master: false
+    property bool compact: false           // no empty slot when there is no top control
+    default property alias extras: extrasColumn.data
     property int iconInput: -1             // interface input (0-based) whose icon it shows
 
     property string topLabel: ""
@@ -307,6 +310,7 @@ Item {
 
         // Top control; an empty slot keeps every strip's fader aligned.
         Item {
+            visible: !strip.compact || strip.topLabel !== ""
             width: parent.width
             height: 62
             SmallControl {
@@ -554,6 +558,13 @@ Item {
                 tip: strip.monitorTip
                 onToggled: strip.monitorToggled()
             }
+        }
+
+        Column {
+            id: extrasColumn
+            visible: children.length > 0
+            width: parent.width
+            spacing: 8
         }
     }
 }

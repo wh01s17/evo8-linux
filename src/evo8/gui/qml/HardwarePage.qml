@@ -3,12 +3,21 @@ import QtQuick.Controls
 import "."
 import "format.js" as F
 
-// Settings stored in the EVO 8 itself, sent over USB. Sending them drops the
-// audio for a moment, so changes wait here until "Aplicar".
+// The EVO 8 itself, in two views:
+//   0 levels: its inputs (preamp, 48 V, mute) and its outputs' volumes
+//   1 what each output plays: the internal mix, the loop-back, the matrix
+// Preamps and output volumes change at once. The rest goes over USB, which
+// drops the audio for a moment, so those changes wait here until "Aplicar".
 ScrollView {
     id: page
     clip: true
 
+    property int view: 0
+    onViewChanged: contentItem.contentY = 0
+    // In a narrow window it scrolls sideways: the outputs are the last strips.
+    contentWidth: Math.max(availableWidth, 1020)
+
+    readonly property var m: mixer.model
     readonly property var hw: mixer.hardware
     readonly property var pending: hw.pending || ({})
     readonly property string pendingLoopback: hw.pendingLoopback || ""
@@ -88,7 +97,7 @@ ScrollView {
     readonly property real mainHeight: Math.max(460, page.availableHeight - 40)
 
     Column {
-        width: page.availableWidth
+        width: page.contentWidth
         spacing: 18
 
         Item {
@@ -105,7 +114,7 @@ ScrollView {
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
-                    text: "Estos ajustes se guardan en la EVO. Leerlos o aplicarlos corta el audio un instante."
+                    text: "El preamp y el volumen de las salidas cambian al instante. Los 48 V, el silencio de las entradas y lo que suena en cada salida esperan a «Aplicar», que corta el audio un instante."
                     color: Theme.dim
                     font.family: Theme.font
                     font.pixelSize: Theme.caption
@@ -144,67 +153,6 @@ ScrollView {
                     font.family: Theme.font
                     font.pixelSize: Theme.caption
                 }
-
-                Item { width: 1; height: 6 }
-                SectionTitle { text: "ENTRADAS · 48 V Y SILENCIO" }
-                Grid {
-                    columns: 2
-                    spacing: 10
-                    Repeater {
-                        model: 4
-                        Rectangle {
-                            required property int index
-                            width: (side.width - 10) / 2
-                            height: inCol.implicitHeight + 16
-                            radius: Theme.radius
-                            color: Theme.alpha(Theme.foreground, 0.03)
-                            Column {
-                                id: inCol
-                                anchors.centerIn: parent
-                                spacing: 8
-                                Row {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    spacing: 8
-                                    InputIcon { input: index }
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "IN " + (index + 1)
-                                        color: Theme.foreground
-                                        font.family: Theme.font
-                                        font.pixelSize: Theme.body
-                                        font.bold: true
-                                    }
-                                }
-                                Repeater {
-                                    model: [{ kind: "phantom", label: "48 V" }, { kind: "mute", label: "SILENCIO" }]
-                                    Row {
-                                        required property var modelData
-                                        spacing: 10
-                                        Text {
-                                            width: 72
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: modelData.label
-                                            color: page.flagPending(modelData.kind, index) ? Theme.accent : Theme.dim
-                                            font.family: Theme.font
-                                            font.pixelSize: Theme.caption
-                                            font.bold: true
-                                        }
-                                        Toggle {
-                                            checked: page.flag(modelData.kind, index)
-                                            enabled: !page.hw.busy && !!page.hw[modelData.kind]
-                                            tip: modelData.kind === "phantom"
-                                                ? "Alimentación para micrófonos de condensador"
-                                                : "Silenciar la entrada en la EVO"
-                                            onToggled: modelData.kind === "phantom"
-                                                ? mixer.hwSetPhantom(index, !checked)
-                                                : mixer.hwSetMute(index, !checked)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
 
             Rectangle {
@@ -215,13 +163,147 @@ ScrollView {
                 color: Theme.alpha(Theme.foreground, 0.12)
             }
 
-            // ---- right: what the headphones hear directly (EVO Control's mixer) ----
-            Column {
-                id: hpMix
+            Segments {
+                id: views
                 anchors.left: split.right
                 anchors.leftMargin: 20
+                options: ["Niveles", "Qué suena en cada salida"]
+                current: page.view
+                onPicked: function(i) { page.view = i }
+            }
+
+            // ---- view 0: the levels of every input and output ----
+            // Views switch like the tabs: opacity + enabled (see Main.qml).
+            Row {
+                id: levels
+                anchors.left: views.left
                 anchors.right: parent.right
-                height: parent.height
+                anchors.top: views.bottom
+                anchors.topMargin: 14
+                anchors.bottom: parent.bottom
+                opacity: page.view === 0 ? 1 : 0
+                enabled: page.view === 0
+                z: enabled ? 1 : 0
+                spacing: 14
+
+                readonly property var pre: page.m.preamp
+                readonly property var out: page.m.outputs
+                readonly property real unit: Math.max(Theme.stripWidth, Math.min(170, (width - 2 * spacing - 1 - 4 * 6) / 6))
+                readonly property real faderHeight: Math.max(140, height - 30
+                    - (evoInputs.count > 0 && evoInputs.itemAt(0) ? evoInputs.itemAt(0).chromeHeight : 200))
+
+                StripGroup {
+                    title: "ENTRADAS · PREAMP"
+                    tip: "Cuánto amplifica la EVO cada entrada"
+                    Repeater {
+                        id: evoInputs
+                        model: 4
+                        Strip {
+                            id: inStrip
+                            required property int index
+                            readonly property var clips: mixer.clips ? mixer.clips["entradas"] : null
+                            readonly property var peaks: mixer.meters ? mixer.meters["entradas"] : null
+                            compact: true
+                            unit: levels.unit
+                            faderHeight: levels.faderHeight
+                            title: "IN " + (index + 1)
+                            iconInput: index
+                            showMute: false
+                            faderTip: "Ganancia del preamp de la entrada " + (index + 1)
+                            faderEnabled: !!levels.pre
+                            minimum: levels.pre ? levels.pre.min : -8
+                            maximum: levels.pre ? levels.pre.max : 50
+                            step: levels.pre ? levels.pre.step : 0.5
+                            standard: 0
+                            value: levels.pre ? levels.pre.gains[index] : 0
+                            valueText: levels.pre ? F.signedDb(value) : "—"
+                            meterLeft: F.meterLevel(peaks && index < peaks.length ? peaks[index] : 0)
+                            clipped: !!(clips && clips[index])
+                            onMoved: function(v) { mixer.setPreamp(index, v) }
+
+                            Repeater {
+                                model: [{ kind: "phantom", label: "48 V" }, { kind: "mute", label: "SILENCIO" }]
+                                Item {
+                                    required property var modelData
+                                    width: parent ? parent.width : 0
+                                    height: 22
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData.label
+                                        color: page.flagPending(modelData.kind, inStrip.index) ? Theme.accent : Theme.dim
+                                        font.family: Theme.font
+                                        font.pixelSize: Theme.caption
+                                        font.bold: true
+                                    }
+                                    Toggle {
+                                        anchors.right: parent.right
+                                        implicitWidth: 34
+                                        implicitHeight: 20
+                                        checked: page.flag(modelData.kind, inStrip.index)
+                                        enabled: !page.hw.busy && !!page.hw[modelData.kind]
+                                        tip: !page.hw[modelData.kind] ? "Pulsa «Leer de la EVO» para ver y cambiar este ajuste"
+                                            : (modelData.kind === "phantom"
+                                                ? "Alimentación para micrófonos de condensador"
+                                                : "Silenciar la entrada en la EVO") + ". Se envía con «Aplicar»"
+                                        onToggled: modelData.kind === "phantom"
+                                            ? mixer.hwSetPhantom(inStrip.index, !checked)
+                                            : mixer.hwSetMute(inStrip.index, !checked)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Divider { height: levels.height - 8 }
+
+                StripGroup {
+                    title: "SALIDAS · VOLUMEN"
+                    tip: "Lo mismo que mueve la perilla de la EVO"
+                    Repeater {
+                        model: [
+                            { title: "AUDÍFONOS 1", subtitle: "y salidas 1-2",
+                              tip: "Volumen de los audífonos 1 y de los parlantes en las salidas 1-2" },
+                            { title: "AUDÍFONOS 2", subtitle: "y salidas 3-4",
+                              tip: "Volumen de los audífonos 2 y de los parlantes en las salidas 3-4" }
+                        ]
+                        Strip {
+                            objectName: "evoOutput"
+                            required property var modelData
+                            required property int index
+                            compact: true
+                            unit: levels.unit
+                            faderHeight: levels.faderHeight
+                            title: modelData.title
+                            subtitle: modelData.subtitle
+                            faderTip: modelData.tip
+                            faderEnabled: !!levels.out
+                            // The range goes down to -127 dB, but below -60
+                            // nothing is heard: the bottom of the fader is off.
+                            minimum: page.offPosition
+                            maximum: 0
+                            step: 0.5
+                            value: levels.out ? Math.max(minimum, levels.out.levels[index]) : minimum
+                            valueText: levels.out ? F.signedDb(levels.out.levels[index]) : "—"
+                            muted: !!levels.out && levels.out.muted[index]
+                            onMoved: function(v) { mixer.setOutput(index, v <= minimum ? levels.out.min : v) }
+                            onMuteToggled: mixer.toggleOutputMute(index)
+                        }
+                    }
+                }
+            }
+
+            // ---- view 1: what the outputs play directly (EVO Control's mixer) ----
+            Column {
+                id: hpMix
+                anchors.left: views.left
+                anchors.right: parent.right
+                anchors.top: views.bottom
+                anchors.topMargin: 14
+                anchors.bottom: parent.bottom
+                opacity: page.view === 1 ? 1 : 0
+                enabled: page.view === 1
+                z: enabled ? 1 : 0
                 spacing: 10
             // 0 = audífonos 1 (outputs 1-2), 1 = audífonos 2 (outputs 3-4).
             property int pair: 0
@@ -277,7 +359,7 @@ ScrollView {
             }
 
 
-                SectionTitle { text: "LO QUE OYES DIRECTO EN LOS AUDÍFONOS · SIN PASAR POR EL PC, SIN LATENCIA" }
+                SectionTitle { text: "CUÁNTO DE CADA FUENTE LLEGA A LA SALIDA · LAS ENTRADAS, SIN PASAR POR EL PC Y SIN LATENCIA" }
 
                 // Which headphone mix the strips below edit: one joined control.
                 Row {
@@ -292,47 +374,10 @@ ScrollView {
                         font.letterSpacing: 1.2
                         font.bold: true
                     }
-                    Rectangle {
-                        width: seg.implicitWidth + 2
-                        height: seg.implicitHeight + 2
-                        radius: Theme.radius
-                        color: "transparent"
-                        border.width: 1
-                        border.color: Theme.alpha(Theme.foreground, 0.35)
-                        Row {
-                            id: seg
-                            x: 1
-                            y: 1
-                            Repeater {
-                                model: ["Audífonos 1 · salidas 1-2", "Audífonos 2 · salidas 3-4"]
-                                Rectangle {
-                                    required property var modelData
-                                    required property int index
-                                    readonly property bool current: hpMix.pair === index
-                                    width: segText.implicitWidth + 32
-                                    height: segText.implicitHeight + 14
-                                    radius: Theme.radius
-                                    color: current ? Theme.alpha(Theme.accent, 0.3)
-                                         : segMouse.containsMouse ? Theme.alpha(Theme.foreground, 0.08) : "transparent"
-                                    Text {
-                                        id: segText
-                                        anchors.centerIn: parent
-                                        text: (parent.current ? "● " : "○ ") + modelData
-                                        color: parent.current ? Theme.foreground : Theme.dim
-                                        font.family: Theme.font
-                                        font.pixelSize: Theme.body
-                                        font.bold: parent.current
-                                    }
-                                    MouseArea {
-                                        id: segMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: hpMix.pair = index
-                                    }
-                                }
-                            }
-                        }
+                    Segments {
+                        options: ["Audífonos 1 · salidas 1-2", "Audífonos 2 · salidas 3-4"]
+                        current: hpMix.pair
+                        onPicked: function(i) { hpMix.pair = i }
                     }
                 }
 
@@ -439,6 +484,7 @@ ScrollView {
         Column {
             id: advanced
             property bool open: false
+            visible: page.view === 1
             spacing: 18
 
             // Opening scrolls the page down to the options, closing back up,

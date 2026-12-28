@@ -31,6 +31,10 @@ ScrollView {
         return p && ch < p.length ? p[ch] : 0
     }
 
+    // On the EVO these are the PC's channels, not its physical outputs: both
+    // headphones can play PC 1-2. Their own volumes are in HardwarePage.
+    readonly property bool isEvo: !!m.sink && m.sink.name.indexOf("Audient_EVO8") >= 0
+
     // Output channels in the stereo pairs they are wired as.
     readonly property var outputGroups: {
         var s = m.sink
@@ -43,7 +47,7 @@ ScrollView {
         }
         var groups = []
         for (var i = 0; i < n; i += 2)
-            groups.push({ label: i + 1 < n ? "OUT " + (i + 1) + "-" + (i + 2) : "OUT " + (i + 1),
+            groups.push({ label: (isEvo ? "PC " : "OUT ") + (i + 1) + (i + 1 < n ? "-" + (i + 2) : ""),
                           channels: i + 1 < n ? [i, i + 1] : [i] })
         return groups
     }
@@ -170,8 +174,10 @@ ScrollView {
                         required property var modelData
                         required property int index
                         title: modelData.label
-                        subtitle: page.m.sink && page.m.sink.isPro && modelData.channels[0] === 0 ? "audífonos 1" : ""
-                        faderTip: "Volumen de la salida"
+                        subtitle: page.m.sink && page.m.sink.isPro && modelData.channels[0] === 0 ? "las apps" : ""
+                        faderTip: page.isEvo
+                            ? "Volumen de lo que el PC manda a la EVO. El de cada salida de audífonos está en ENTRADAS Y SALIDAS"
+                            : "Volumen de la salida"
                         standard: page.standardVolume
                         value: page.m.sink ? page.groupVolume(modelData.channels) : 0
                         valueText: F.percent(value)

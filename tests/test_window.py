@@ -87,3 +87,36 @@ class MixerWindow(unittest.TestCase):
                 if not area.property("containsMouse"):
                     raise SystemExit(f"El mouse no llega a la pestaña {page}")
             """)
+
+    def test_each_output_fader_moves_only_its_output(self):
+        self.run_window("""
+            from PySide6.QtCore import QPoint, QPointF
+            from PySide6.QtTest import QTest
+
+            def items(item):
+                yield item
+                for child in item.childItems():
+                    yield from items(child)
+
+            mixer._flush_timer.setInterval(10**6)       # nothing reaches the system
+            mixer._update({"outputs": {"min": -127.0, "max": 0.0, "levels": [-30.0, -30.0],
+                                       "muted": [False, False], "back": [-40.0, -40.0]}})
+            window.resize(1640, 640)
+            window.setProperty("page", 2)
+            QTest.qWait(200)
+            strips = [i for i in items(window.contentItem()) if i.objectName() == "evoOutput"]
+            assert len(strips) == 2, strips
+            fader = next(i for i in items(strips[1]) if i.metaObject().className().startswith("PixelSlider")
+                         and i.isVisible())
+            at = fader.mapToItem(window.contentItem(), QPointF(fader.width() * 0.9, fader.height() / 2)).toPoint()
+            QTest.mouseClick(window, Qt.LeftButton, Qt.NoModifier, at)
+            QTest.qWait(50)
+            levels = mixer.model["outputs"]["levels"]
+            assert levels[0] == -30.0 and -15 < levels[1] < 0, levels
+            assert list(mixer._writes) == ["output1"], mixer._writes
+
+            strips[1].muteToggled.emit()
+            assert mixer.model["outputs"]["muted"] == [False, True]
+            strips[1].muteToggled.emit()
+            assert mixer.model["outputs"]["levels"] == levels
+            """)

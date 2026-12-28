@@ -19,7 +19,7 @@ ApplicationWindow {
     Shortcut { sequence: "Escape"; onActivated: window.close() }
 
     // The tabs, one per part of the project: the PC's sound, the optional
-    // virtual microphone, the interface's own hardware, and about.
+    // virtual microphone, the interface's own inputs and outputs, and about.
     readonly property bool mezclaOn: m.mezclaService === "on" || m.mezclaService === "legacy"
 
     component Tab: Text {
@@ -116,7 +116,7 @@ ApplicationWindow {
             spacing: 28
             Tab { index: 0; text: "SONIDO DEL PC" }
             Tab { index: 1; text: "MICRÓFONO VIRTUAL"; lit: window.mezclaOn }
-            Tab { index: 2; text: "EVO 8" }
+            Tab { index: 2; text: "ENTRADAS Y SALIDAS" }
             Tab { index: 3; text: "ACERCA DE" }
         }
 

@@ -8,6 +8,23 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ## [Sin publicar]
 
+### Agregado
+
+- Volumen propio para cada salida de la EVO: **AUDÍFONOS 1** (y salidas 1-2) y
+  **AUDÍFONOS 2** (y salidas 3-4), con silencio. Es el mismo volumen que mueve
+  la perilla: cambia al instante, sin cortar el audio, y si giras la perilla
+  el fader la sigue.
+- `evoctl output get | set | mute` para lo mismo desde la línea de comandos.
+
+### Cambiado
+
+- La pestaña EVO 8 ahora es **ENTRADAS Y SALIDAS**. *Niveles* reúne el preamp,
+  los 48 V y el silencio de cada entrada con el volumen de cada salida; *Qué
+  suena en cada salida* tiene la mezcla interna, el loop-back y la matriz.
+- En SONIDO DEL PC, los canales de la EVO se llaman **PC 1-2, 3-4 y 5-6** en
+  vez de OUT. El primero decía «audífonos 1», pero es lo que mandan las apps y
+  puede sonar en los dos audífonos.
+
 ## [0.7.1] - 2026-12-22
 
 ### Corregido
