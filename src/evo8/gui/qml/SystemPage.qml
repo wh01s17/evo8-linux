@@ -3,8 +3,8 @@ import QtQuick.Controls
 import "."
 import "format.js" as F
 
-// Sound on the PC, without the virtual microphone: how loud the apps record
-// each input of the interface, the apps playing, the overall volume and the
+// Sound on the PC, without the virtual microphone: how loud each
+// input of the interface reaches it, the apps playing, the overall volume and the
 // card profiles. The physical inputs and outputs (preamps, headphones) are in
 // HardwarePage only, so nothing here looks like them. Nothing here depends on
 // the Mezcla being on.
@@ -85,8 +85,8 @@ ScrollView {
 
             // ---- inputs ----
             StripGroup {
-                title: "LO QUE GRABAN LAS APPS"
-                tip: "Con qué volumen reciben las apps cada entrada. El preamp está en ENTRADAS Y SALIDAS"
+                title: "LLEGA AL PC"
+                tip: "Qué tan fuerte llega cada entrada al PC: llamadas, grabaciones y la Mezcla. El preamp está en ENTRADAS Y SALIDAS"
                 Repeater {
                     id: inputs
                     model: page.nInputs
@@ -97,9 +97,8 @@ ScrollView {
                         readonly property bool hasChannel: !!page.source && index < page.source.volumes.length
                         title: "IN " + (index + 1)
                         iconInput: index
-                        subtitle: "grabación"
                         compact: true
-                        faderTip: "Con qué volumen graban las apps la entrada " + (index + 1) + ". También vale para la Mezcla y el monitor"
+                        faderTip: "Qué tan fuerte llega la entrada " + (index + 1) + " al PC: llamadas, grabaciones, la Mezcla y el monitor"
                         faderEnabled: hasChannel
                         maximum: 1.5
                         standard: page.standardVolume
@@ -133,7 +132,7 @@ ScrollView {
             // ---- apps ----
             StripGroup {
                 visible: page.nApps > 0
-                title: "APPS QUE SUENAN"
+                title: "SUENA EN EL PC"
                 Repeater {
                     model: page.m.streams
                     Strip {
@@ -159,7 +158,7 @@ ScrollView {
 
             // ---- selected output ----
             StripGroup {
-                title: "GENERAL"
+                title: "TODO EL PC"
                 tip: "Todo lo que suena en el PC. El volumen de los audífonos está en ENTRADAS Y SALIDAS"
                 Repeater {
                     model: page.outputGroups

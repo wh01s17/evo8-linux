@@ -171,7 +171,7 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
 - Pestañas: SONIDO DEL PC (`SystemPage.qml`: solo lo del PC, sin preamp
   ni salidas físicas, que se confundían con las de la EVO; entradas con volumen de
   canal de la fuente `pro-input-0`, S y M (`gui/inputs.py`: silencio = canal a
-  0), ícono (`icons.js`), medidor y monitor; apps; volumen general;
+  0), ícono (`icons.js`), medidor y monitor; apps; volumen de todo el PC;
   perfiles), MICRÓFONO VIRTUAL (`MezclaPage.qml`: interruptor arriba;
   encendido, ganancias 1-2, COMP con OÍR/SINC/Calibrar, `AppShare.qml` para
   mandar apps a Compartido, MEZCLA con su monitor), ENTRADAS Y SALIDAS

@@ -25,10 +25,11 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
   suena en cada salida. *Mezcla fina* tiene los niveles y el paneo de la mezcla
   interna, el loop-back y la matriz.
 - SONIDO DEL PC trata solo del PC, para no confundirse con las entradas y
-  salidas de la EVO: **lo que graban las apps**, **apps que suenan** y un único
-  volumen **general**. El PRE se cambia ahora en ENTRADAS Y SALIDAS (también
-  escribiendo el valor), y los faders OUT 1-2, 3-4 y 5-6 se juntaron en el
-  general: no eran las salidas de la interfaz, sino los canales que manda el PC.
+  salidas de la EVO: lo que **llega al PC** (cada entrada), lo que **suena en
+  el PC** (las apps) y un único volumen de **todo el PC**. El PRE se cambia
+  ahora en ENTRADAS Y SALIDAS (también escribiendo el valor). Los faders OUT
+  1-2, 3-4 y 5-6 se juntaron en ese volumen: no eran las salidas de la
+  interfaz, sino los canales que manda el PC.
 
 ## [0.7.1] - 2026-12-22
 

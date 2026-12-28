@@ -17,7 +17,7 @@ trae un mezclador para el sonido del PC y, si lo necesitas, un micrófono
 virtual que junta tus entradas con el audio de otras apps. Cada una de esas
 tres partes tiene su pestaña en la ventana.
 
-![La pestaña SONIDO DEL PC: lo que graban las apps de cada entrada con volumen, medidor y monitor, las apps que suenan, el volumen general y los perfiles de cada tarjeta](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/sonido.png)
+![La pestaña SONIDO DEL PC: las cuatro entradas que llegan al PC con volumen, medidor y monitor, las apps que suenan, el volumen de todo el PC y los perfiles de cada tarjeta](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/sonido.png)
 
 ## Índice
 
@@ -48,13 +48,13 @@ Pestaña **SONIDO DEL PC**. Un mezclador para el audio del sistema, con una
 tira por canal. No necesita el micrófono virtual: funciona aunque esté
 apagado.
 
-- **Lo que graban las apps**: con qué volumen reciben cada entrada de la EVO,
-  solo (S) y silencio (M) en el sistema, medidor y monitor (escuchar la entrada
-  por la salida seleccionada, con latencia baja).
-  El volumen vale para todo lo que graba de la EVO: el micrófono virtual, el
-  monitor y cualquier app.
-- **Apps que suenan**: volumen, silencio y si suenan por la salida o por Compartido.
-- **General**: volumen y silencio de todo lo que suena en el PC. El preamp y el
+- **Llega al PC**: qué tan fuerte llega cada entrada de la EVO, con solo (S),
+  silencio (M), medidor y monitor (escucharla por la salida seleccionada, con
+  latencia baja). Vale para todo lo que use la entrada: el micrófono virtual,
+  el monitor y cualquier app.
+- **Suena en el PC**: cada app, con su volumen y su silencio, y si suena por la
+  salida o por Compartido.
+- **Todo el PC**: volumen y silencio de todo lo que suena. El preamp y el
   volumen de los audífonos están en
   [ENTRADAS Y SALIDAS](#el-hardware-de-la-evo-8).
 - **Perfiles de tarjeta**: cómo usa el sistema cada tarjeta de sonido, con lo

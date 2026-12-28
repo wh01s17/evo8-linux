@@ -264,7 +264,7 @@ Item {
                             on: source.pc ? root.pcHere && root.m.sink.mute : root.owner.flag("mute", source.index)
                             waiting: !source.pc && root.owner.flagPending("mute", source.index)
                             enabled: source.pc ? root.pcHere : !root.owner.hw.busy && !!root.owner.hw.mute
-                            tip: source.pc ? "Silenciar todo lo que suena en el PC (el volumen general de SONIDO DEL PC)"
+                            tip: source.pc ? "Silenciar todo lo que suena en el PC (lo mismo que TODO EL PC en SONIDO DEL PC)"
                                            : "Silenciar la entrada en la EVO. Se envía con «Aplicar»"
                             onClicked: source.pc ? mixer.toggleSinkMute() : mixer.hwSetMute(source.index, !on)
                         }
