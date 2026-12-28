@@ -121,6 +121,8 @@ hasta que pulsas *Aplicar a la EVO*.
 - **Al conectarla**: la EVO olvida sus ajustes cuando se apaga. Un servicio
   restaura los preamps, la mezcla interna y el loop-back al conectarla. El
   phantom nunca se enciende solo.
+- **Reiniciar la EVO 8** (en ACERCA DE): para cuando no suena o no responde,
+  sin tocar el cable. Conserva sus ajustes.
 
 ![La pestaña ENTRADAS Y SALIDAS: un diagrama con las cuatro entradas y las apps a la izquierda, la EVO al centro y audífonos 1 y 2 a la derecha, unidos por cables que muestran qué suena en cada salida](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/evo.png)
 

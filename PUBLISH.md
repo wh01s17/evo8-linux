@@ -76,9 +76,12 @@ git push origin vX.Y.Z
 - [ ] https://pypi.org/project/evo8-linux/ muestra X.Y.Z, con el README bien.
 - [ ] https://github.com/wh01s17/evo8-linux/releases tiene la release con
       sus notas y los dos archivos.
-- [ ] Instalación limpia:
-      `pipx install --force "evo8-linux[gui,usb]==X.Y.Z"`, luego
-      `evoctl --version` y `evoctl setup --dry-run`.
+- [ ] Instalación limpia, en una carpeta aparte:
+      `export PIPX_HOME=$(mktemp -d) PIPX_BIN_DIR=$(mktemp -d)`,
+      `pipx install "evo8-linux[gui,usb]==X.Y.Z"`, luego
+      `$PIPX_BIN_DIR/evoctl --version` y `$PIPX_BIN_DIR/evoctl setup --dry-run`.
+      No en tu pipx de siempre: con `==X.Y.Z` queda fijo en esa versión y
+      `pipx upgrade` deja de actualizarlo. Cierra esa terminal al terminar.
 - [ ] ACERCA DE muestra la versión nueva.
 - [ ] Tu PC: `pipx upgrade evo8-linux && evoctl setup`, y reabre la ventana.
       PyPI puede tardar unos minutos en mostrar la versión nueva: si dice que
