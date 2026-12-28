@@ -8,6 +8,8 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ## [Sin publicar]
 
+## [0.8.0] - 2026-12-28
+
 ### Agregado
 
 - Volumen propio para cada salida de la EVO: **AUDÍFONOS 1** (y salidas 1-2) y
@@ -28,6 +30,8 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
   mismo **+ ENTRADA**, cada uno con su nivel, sin cortar la Mezcla; también con
   `evoctl mezcla add NOMBRE`. **Al actualizar**, corre `evoctl setup` si
   instalaste con pipx, y después apaga y enciende el micrófono virtual.
+  Con uno de ellos puesto, el **monitor** tarda cerca de 1,7 segundos en sonar:
+  espera a que el micrófono se asiente, para que no se oiga un ruido.
 
 ### Cambiado
 
@@ -269,7 +273,8 @@ Primera versión publicada.
 - CI en GitHub Actions: tests en Arch, paquete de Arch con `namcap` y el wheel
   instalado y probado en Ubuntu con Python 3.11 y 3.13.
 
-[Sin publicar]: https://github.com/wh01s17/evo8-linux/compare/v0.7.1...HEAD
+[Sin publicar]: https://github.com/wh01s17/evo8-linux/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/wh01s17/evo8-linux/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/wh01s17/evo8-linux/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/wh01s17/evo8-linux/compare/v0.6.2...v0.7.0
 [0.6.2]: https://github.com/wh01s17/evo8-linux/compare/v0.6.1...v0.6.2
