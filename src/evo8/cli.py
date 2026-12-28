@@ -81,6 +81,16 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("n", type=int)
     s.add_argument("db", type=float)
 
+    ou = sub.add_parser("output", help="volumen de cada salida: 1 = audífonos 1 y salidas 1-2, 2 = audífonos 2 y salidas 3-4")
+    ous = ou.add_subparsers(dest="action", required=True)
+    ous.add_parser("get", help="niveles en dB y silencios, JSON")
+    s = ous.add_parser("set", help="volumen en dB (-127..0)")
+    s.add_argument("n", type=int, choices=range(1, alsa.OUTPUTS + 1))
+    s.add_argument("db", type=float)
+    s = ous.add_parser("mute", help="silenciar una salida o devolverle su volumen")
+    s.add_argument("n", type=int, choices=range(1, alsa.OUTPUTS + 1))
+    s.add_argument("state", choices=("on", "off", "toggle"))
+
     sh = sub.add_parser("share", help="enviar una app a Compartido o devolverla")
     shs = sh.add_subparsers(dest="action", required=True)
     shs.add_parser("list", help="node ids en Compartido, uno por línea")
@@ -198,6 +208,13 @@ def _dispatch(a) -> int:
             _json(alsa.preamp())
         else:
             alsa.set_preamp(a.n, a.db)
+    elif a.cmd == "output":
+        if a.action == "get":
+            _json(alsa.outputs())
+        elif a.action == "set":
+            alsa.set_output(a.n, a.db)
+        else:
+            alsa.set_output_mute(a.n, _on_off(a.state))
     elif a.cmd == "share":
         if a.action == "list":
             for nid in apps.shared_streams():

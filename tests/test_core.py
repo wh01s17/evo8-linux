@@ -178,6 +178,51 @@ class Preamp(unittest.TestCase):
                 alsa.set_preamp(5, 0)
 
 
+class Outputs(unittest.TestCase):
+    """Each stereo pair of the output control is one physical output."""
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(mock.patch.stopall)
+        mock.patch.object(state, "STATE", Path(tmp.name) / "state.json").start()
+        mock.patch.object(state, "LEGACY", Path(tmp.name) / "none.json").start()
+        self.values = "193,193,196,196,0,0"
+        mock.patch.object(pw, "run", side_effect=self.amixer).start()
+
+    def amixer(self, *args, **kw):
+        if "cset" in args:
+            self.values = args[-1]
+        return ("  ; type=INTEGER,access=rw---R--,values=6,min=0,max=254,step=0\n"
+                f"  : values={self.values}\n  | dBminmax-min=-127.00dB,max=0.00dB\n")
+
+    def test_get(self):
+        out = alsa.outputs()
+        self.assertEqual(out["levels"], [-30.5, -29.0])
+        self.assertEqual(out["muted"], [False, False])
+
+    def test_set_moves_only_that_output(self):
+        alsa.set_output(2, -40)
+        self.assertEqual(self.values, "193,193,174,174,0,0")
+        alsa.set_output(1, 12)          # clamped to 0 dB
+        self.assertEqual(self.values, "254,254,174,174,0,0")
+        for n in (0, 3):                # channels 5-6 have no output of their own
+            with self.assertRaises(alsa.AlsaError):
+                alsa.set_output(n, -20)
+
+    def test_mute_and_back(self):
+        alsa.set_output_mute(1, True)
+        self.assertEqual(self.values, "0,0,196,196,0,0")
+        self.assertEqual(alsa.outputs()["muted"], [True, False])
+        alsa.set_output_mute(1, True)   # again: must not forget the level
+        alsa.set_output_mute(1, None)
+        self.assertEqual(self.values, "193,193,196,196,0,0")
+
+    def test_unmute_without_a_known_level_is_quiet(self):
+        self.values = "0,0,0,0,0,0"
+        alsa.set_output_mute(2, False)
+        self.assertEqual(alsa.outputs()["levels"], [-127.0, alsa.UNMUTE_DB])
+
+
 class FakeEvo:
     """A USB session that remembers what was written, fresh from power-on:
     every mixer cell at 0 dB, factory loop-back, flags off."""

@@ -116,6 +116,18 @@ EVO, los 40 cruces leen 0 dB. Entradas: 1-4 analógicas, 5-10 reproducción 1-6
 (orden de las fuentes de la XU 50: FU 11 y luego FU 10; pendiente de verificar
 con audio).
 
+### Volumen de las salidas (FU 10, en ALSA)
+
+`EVO8  Playback Volume` (6 canales, 0..254 = -127..0 dB) es el volumen que
+mueve la perilla. Verificado leyendo el control mientras se giraba: con
+audífonos 1 elegidos cambian solo los canales 1-2, y con audífonos 2, solo los
+3-4; los 5-6 no se movieron. Escribirlo por ALSA no corta el audio.
+
+El descriptor pone la FU 10 *antes* del mezclador (volumen de lo que manda el
+PC), pero el firmware la usa como volumen de cada salida. Falta confirmar de
+oído que también baja las entradas del monitoreo directo, y probar las salidas
+de línea con parlantes.
+
 ### Controles de entrada (unidad 58) y salida (unidad 59)
 
 Mapeado desde `EvoSystemComponent::createInputControls` (orden de los
