@@ -8,12 +8,15 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ## [Sin publicar]
 
+## [0.10.0] - 2026-12-29
+
 ### Agregado
 
 - En el diagrama de ENTRADAS Y SALIDAS, *Avanzado* abre en cada salida un
   volumen para cada entrada y para las apps: por ejemplo, la guitarra más fuerte
-  en Audífonos 1 que en Audífonos 2. Antes solo se podía en *Mezcla fina*. Se envían con *Aplicar a
-  la EVO*, como los demás cambios de la mezcla interna.
+  en Audífonos 1 que en Audífonos 2. Antes solo se podía en
+  *Mezcla fina*. Se envían con *Aplicar a la EVO*, como los demás cambios de la
+  mezcla interna.
 
 ## [0.9.1] - 2026-12-29
 
@@ -326,7 +329,8 @@ Primera versión publicada.
 - CI en GitHub Actions: tests en Arch, paquete de Arch con `namcap` y el wheel
   instalado y probado en Ubuntu con Python 3.11 y 3.13.
 
-[Sin publicar]: https://github.com/wh01s17/evo8-linux/compare/v0.9.1...HEAD
+[Sin publicar]: https://github.com/wh01s17/evo8-linux/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/wh01s17/evo8-linux/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/wh01s17/evo8-linux/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/wh01s17/evo8-linux/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/wh01s17/evo8-linux/compare/v0.8.1...v0.8.2
