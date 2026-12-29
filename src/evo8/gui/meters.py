@@ -68,8 +68,13 @@ class Reader:
 
     def _cmd(self) -> list[str]:
         flag = lambda v: "true" if v else "false"   # noqa: E731
+        # Without its target a meter waits for it. Sent to the default source
+        # instead, it could open a Bluetooth headset's microphone, which drops
+        # the headset to call quality. dont-fallback alone ends the stream, and
+        # without dont-move WirePlumber forgets the target of a stream linked
+        # to the default source: it then follows whichever is the default.
         props = (f"{{ node.name = evo8.meter.{self.name} node.passive = {flag(self.passive)} "
-                 f"node.dont-fallback = {flag(self.passive)} stream.dont-remix = true "
+                 f"node.dont-fallback = true node.linger = true node.dont-move = true stream.dont-remix = true "
                  f"stream.capture.sink = {flag(self.capture_sink)} }}")
         cmd = ["pw-record", "--raw", "--target", self.target, "--channels", str(self.channels),
                "--rate", str(RATE), "--format", "f32", "--latency", "20ms", "-P", props]

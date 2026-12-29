@@ -4,7 +4,7 @@ import unittest
 from evo8 import profiles
 from evo8.gui import snapshot
 from evo8.gui.inputs import InputMutes
-from evo8.gui.meters import CLIP_HOLD_S, CLIP_PEAK, clip_lights
+from evo8.gui.meters import CLIP_HOLD_S, CLIP_PEAK, Reader, clip_lights
 
 
 def vol(*values):
@@ -184,6 +184,18 @@ class Profiles(unittest.TestCase):
         self.assertEqual([(p["label"], p["hint"]) for p in profiles.cards(raw)[0]["profiles"]],
                          [("Estándar", "con micrófono, menor calidad"),
                           ("Solo salida", "solo sonido, alta calidad")])
+
+
+class MeterTarget(unittest.TestCase):
+    def test_a_meter_never_listens_to_another_microphone(self):
+        # Falling back would open the default one: a Bluetooth headset's
+        # drops it to call quality. Without linger the stream just ends, and
+        # without dont-move it does not find the EVO when it returns.
+        for passive in (True, False):
+            props = Reader("m", "evo", 4, False, passive)._cmd()[-2]
+            self.assertIn("node.dont-fallback = true", props)
+            self.assertIn("node.linger = true", props)
+            self.assertIn("node.dont-move = true", props)
 
 
 if __name__ == "__main__":
