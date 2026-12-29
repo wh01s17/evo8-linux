@@ -213,19 +213,29 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   `--mezcla` / `--evo` / `--otros` abren en esas pestañas.
 - Medidores: un `pw-record --raw` por fuente, con `node.name = evo8.meter.*`:
   las 4 entradas de la EVO directo (`--channel-map AUX0..3`, **no pasivo**,
-  para que se muevan con la Mezcla apagada; **sin** `node.dont-fallback`:
-  WirePlumber corta ese stream sobre la fuente ALSA con "defined target not
-  found"), mezcla.suma 10 canales y Mezcla 1 canal (pasivos y con
-  `dont-fallback`: apagada no deben caer a otro dispositivo).
+  para que se muevan con la Mezcla apagada; mezcla.suma 10 canales y Mezcla
+  1 canal (pasivos). Todos con `node.dont-fallback`, `node.linger` y
+  `node.dont-move`: sin su destino esperan y al volver se reconectan. Sin el
+  primero WirePlumber los manda al micrófono predeterminado, y si es el de unos
+  audífonos Bluetooth los baja a calidad de llamada (pasó el 2026-12-29 con un
+  JBL). Sin `linger` cierra el stream ("defined target not found"). Sin
+  `dont-move`, a un stream conectado a la fuente predeterminada le anota
+  `target.node = -1` (seguir a la predeterminada) y ya no busca la EVO.
+- **Nombre de la tarjeta**: si la EVO se va antes de que WirePlumber termine de
+  crearla, `monitors/alsa.lua` (0.5.21) no libera su nombre y queda como
+  `…EVO8-00.2` **hasta reiniciar WirePlumber**: pierde el perfil Pro Audio y
+  nadie encuentra `pro-input-0`. Reconectar el cable no lo arregla. Por eso
+  `usb.session()` espera a ver la tarjeta antes de soltarla, y `hw.restart()`
+  hace todo en una sola sesión.
 - Hardware: cambios en espera; "Aplicar a la EVO" hace una sola sesión USB y
   relee. El último estado leído se guarda en `state.json` (`hw`).
 - Reiniciar la EVO 8 (`restart.py`, `RestartEvo.qml` en ACERCA DE, `evoctl hw
   restart`): reset estándar del puerto USB, sin peticiones de clase y sin
   cortar la corriente. Antes lee los niveles **en vivo** (la perilla los cambia
   sin que `state.json` se entere) y después los repone, los volúmenes de salida
-  primero. Los 48 V no se reponen: se avisa. Probado una vez con la EVO sana
-  (firmware 1.4c, sin sonar): vuelve en 0,3 s como el mismo dispositivo USB,
-  conserva sola volúmenes y preamps, y no dispara `evo8-restore`. Falta verlo
+  primero. Los 48 V no se reponen: se avisa. Probado con la EVO sana y sin
+  sonar (firmware 1.4c, 5 seguidos el 2026-12-29): ~0,75 s, vuelve con el mismo
+  nombre, perfil, volúmenes y preamps, y no dispara `evo8-restore`. Falta verlo
   con la EVO colgada, con 48 V y con el monitor encendido.
 - QML sin dependencias del shell: `Theme.qml` (singleton), `PixelSlider`,
   `Toggle`, `Segments`, `Pill`, `Level`, `ValueField`, `GlyphButton`,
@@ -413,8 +423,8 @@ EVO8_MIXER_INSTANCE=dev PYTHONPATH=src python3 -m evo8.gui.app   # la ventana de
 - **Publicar una versión**: seguir `PUBLISH.md` (changelog, versión, tag).
   El tag `vX.Y.Z` dispara `.github/workflows/release.yml`: PyPI (trusted
   publishing, entorno `pypi`) y la release de GitHub con la sección de
-  `CHANGELOG.md` (`tools/release_notes.py`). Última publicada: **0.9.0**
-  (2026-12-28, https://pypi.org/project/evo8-linux/).
+  `CHANGELOG.md` (`tools/release_notes.py`). Última publicada: **0.9.1**
+  (2026-12-29, https://pypi.org/project/evo8-linux/).
 - Mientras se trabaja, anotar los cambios visibles en `## [Sin publicar]` de
   `CHANGELOG.md`.
 

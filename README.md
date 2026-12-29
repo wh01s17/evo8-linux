@@ -376,6 +376,10 @@ de escritorio.
   devuelve sus ajustes, menos los 48 V, que nunca se encienden solos. No le
   quita la corriente: si sigue igual, desconecta y vuelve a conectar su cable
   USB.
+- **PERFILES pide Pro Audio cada vez, o no hay medidores en las entradas**:
+  mira si `pactl list short cards` muestra la EVO terminada en `.2`. Podía pasar
+  al reiniciarla con la versión 0.9.0. Se arregla cerrando sesión o con
+  `systemctl --user restart wireplumber` (corta el audio un momento).
 - **Se corta en todas las apps y los reproductores se cierran solos** (mpv
   muere y vuelve a abrir): suele ser el portal de escritorio. Si `rtkit` se
   instaló con la sesión ya abierta, el portal se queda informando 0 µs de
