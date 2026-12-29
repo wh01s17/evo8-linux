@@ -189,10 +189,10 @@ Item {
                         font.bold: true
                     }
                     Text {
-                        visible: source.pc
+                        visible: source.pc && !root.pcHere
                         x: 74
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.pcHere ? "todas juntas" : "salen por otra parte"
+                        text: "salen por otra parte"
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: Theme.caption

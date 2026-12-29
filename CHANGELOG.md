@@ -8,6 +8,10 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ## [Sin publicar]
 
+### Cambiado
+
+- El diagrama de ENTRADAS Y SALIDAS ya no dice «todas juntas» al lado de APPS.
+
 ## [0.10.0] - 2026-12-29
 
 ### Agregado
