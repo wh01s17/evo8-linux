@@ -109,9 +109,9 @@ hasta que pulsas *Aplicar a la EVO*.
   perilla. **Audífonos 1** va con las salidas 1-2 y **Audífonos 2** con las
   3-4: los parlantes conectados a esas salidas comparten su volumen.
 - **Entradas**: preamp, phantom 48 V y silencio.
-- **Qué suena en cada salida, y qué tan fuerte**: cada entrada y las apps tienen
-  su propio volumen en cada salida, además del volumen general. El botón (IN 1-4,
-  APPS) la quita o la devuelve. Las entradas se oyen sin pasar por el PC y sin
+- **Qué suena en cada salida**: los botones IN 1-4 y APPS de cada una. Su botón
+  *Avanzado* abre un volumen para cada entrada y para las apps, solo en esa
+  salida, además del volumen general. Las entradas se oyen sin pasar por el PC y sin
   latencia.
 - **Mezcla fina** (la otra vista): cuánto de cada fuente llega a cada salida.
   Es la matriz de 10 entradas (4 analógicas y
@@ -126,7 +126,7 @@ hasta que pulsas *Aplicar a la EVO*.
 - **Reiniciar la EVO 8** (en ACERCA DE): para cuando no suena o no responde,
   sin tocar el cable. Conserva sus ajustes.
 
-![La pestaña ENTRADAS Y SALIDAS: un diagrama con las cuatro entradas y las apps a la izquierda, la EVO al centro y audífonos 1 y 2 a la derecha, con un volumen por cada fuente, unidos por cables que muestran qué suena en cada salida](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/evo.png)
+![La pestaña ENTRADAS Y SALIDAS: un diagrama con las cuatro entradas y las apps a la izquierda, la EVO al centro y audífonos 1 y 2 a la derecha, el primero con Avanzado abierto, unidos por cables que muestran qué suena en cada salida](https://raw.githubusercontent.com/wh01s17/evo8-linux/main/docs/img/evo.png)
 
 ### Otros dispositivos
 

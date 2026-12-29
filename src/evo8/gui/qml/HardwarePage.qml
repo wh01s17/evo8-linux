@@ -113,7 +113,7 @@ ScrollView {
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
-                    text: "El preamp y el volumen de las salidas cambian al instante. Los 48 V, el silencio de las entradas y el volumen de cada una en cada salida esperan a «Aplicar», que corta el audio un instante."
+                    text: "El preamp y el volumen de las salidas cambian al instante. Los 48 V, el silencio de las entradas y lo que suena en cada salida esperan a «Aplicar», que corta el audio un instante."
                     color: Theme.dim
                     font.family: Theme.font
                     font.pixelSize: Theme.caption

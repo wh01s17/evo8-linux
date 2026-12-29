@@ -335,6 +335,12 @@ class MixerWindow(unittest.TestCase):
             first, second = (named(o, "routeLevel") for o in outputs)
             assert len(first) == len(second) == 5
 
+            # Each output opens its own levels; closed, it only has its buttons.
+            assert not any(i.isVisible() for i in first + second)
+            named(outputs[1], "outputAdvanced")[0].clicked.emit()
+            assert all(i.isVisible() for i in second) and not any(i.isVisible() for i in first)
+            assert not any(i.isVisible() for i in named(outputs[1], "route"))
+
             second[0].moved.emit(-12)
             assert pending() == {"0,2": -12, "0,3": -12}, pending()
             assert [s.property("value") for s in second] == [-12, 0, 0, 0, 0]
@@ -342,20 +348,20 @@ class MixerWindow(unittest.TestCase):
             second[4].moved.emit(-6)                    # stereo: each side on its own
             assert pending() == {"0,2": -12, "0,3": -12, "4,2": -6, "5,3": -6}, pending()
 
-            named(outputs[1], "route")[0].clicked.emit()        # off, and back where it was
+            named(outputs[1], "levelRoute")[0].clicked.emit()        # off, and back where it was
             assert second[0].property("value") == second[0].property("minimum")
-            named(outputs[1], "route")[0].clicked.emit()
+            named(outputs[1], "levelRoute")[0].clicked.emit()
             assert second[0].property("value") == -12
             second[0].moved.emit(second[0].property("minimum"))         # all the way down is off
             assert pending()["0,2"] == pending()["0,3"] == -128
-            assert not named(outputs[1], "route")[0].property("on")
+            assert not named(outputs[1], "levelRoute")[0].property("on")
 
             for width, height in ((720, 520), (1000, 640), (1640, 640)):
                 window.resize(width, height)
                 QTest.qWait(80)
                 for card in outputs:                    # nothing sticks out of its card
-                    for name in ("outputMute", "outputLevel", "route", "routeLevel"):
-                        for i in named(card, name):
+                    for name in ("outputMute", "outputLevel", "outputAdvanced", "route", "levelRoute", "routeLevel"):
+                        for i in (i for i in named(card, name) if i.isVisible()):
                             a, b = (i.mapToItem(card, QPointF(*c)) for c in ((0, 0), (i.width(), i.height())))
                             assert a.x() >= 0 and a.y() >= 0, (width, name, a)
                             assert b.x() <= card.width() and b.y() <= card.height(), (width, name, b)

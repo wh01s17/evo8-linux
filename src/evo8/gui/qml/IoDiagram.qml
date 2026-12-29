@@ -5,8 +5,8 @@ import "format.js" as F
 
 // The EVO 8 as a diagram: what comes in on the left, what goes out on the
 // right, and through the box a cable for every source that sounds in an
-// output, in that output's colour, up to the level it has there. Each control
-// sits on what it controls.
+// output, in that output's colour. Each control sits on what it controls.
+// "Avanzado", in each output, gives every source a level of its own there.
 // `owner` (HardwarePage) knows the staged flags; `routes` (its internal mix)
 // says and changes what sounds where.
 Item {
@@ -50,6 +50,20 @@ Item {
         font.pixelSize: Theme.caption
         font.letterSpacing: 1.2
         font.bold: true
+    }
+
+    // Whether a source sounds in an output.
+    component RoutePill: Pill {
+        property int source: 0
+        property int out: 0
+        readonly property var src: root.routes.sources[source]
+        label: ["IN 1", "IN 2", "IN 3", "IN 4", "APPS"][source]
+        onColor: root.outColors[out]
+        on: root.known && root.sounds(source, out)
+        waiting: root.known && root.routes.isPending(src, out)
+        enabled: root.known && !root.owner.hw.busy
+        tip: (on ? "Dejar de oír " : "Oír ") + label + " en esta salida. Se envía con «Aplicar»"
+        onClicked: root.routes.toggleMute(src, out)
     }
 
     // ---- the box and the cables through it ----
@@ -98,10 +112,10 @@ Item {
             readonly property bool faded: (root.hoverSource >= 0 && root.hoverSource !== src)
                                        || (root.hoverOutput >= 0 && root.hoverOutput !== o)
             readonly property real y1: root.headerHeight + src * (root.sourceHeight + root.gap) + root.sourceHeight / 2 + (o ? 5 : -5)
-            readonly property real y2: root.headerHeight + o * (root.outputHeight + 14) + levelY
-            // Where this source's level is in the output's card.
+            readonly property real y2: root.headerHeight + o * (root.outputHeight + 14)
+                + (card && card.advanced ? card.levelsY + src * (root.levelHeight + root.levelGap) + root.levelHeight / 2
+                                         : root.outputHeight / 2 + (src - 2) * 12)
             readonly property var card: outputCards.count > o ? outputCards.itemAt(o) : null
-            readonly property real levelY: (card ? card.levelsY : 0) + src * (root.levelHeight + root.levelGap) + root.levelHeight / 2
             visible: on || waiting
             opacity: faded ? 0.12 : !on ? 0.35 : root.silent(src, o) ? 0.3 : 1
             anchors.fill: parent
@@ -259,6 +273,7 @@ Item {
             required property int index
             readonly property color tint: root.outColors[index]
             readonly property bool muted: !!root.out && root.out.muted[index]
+            property bool advanced: false
             readonly property real levelsY: controls.y + levels.y
             x: root.wireRight
             y: root.headerHeight + index * (root.outputHeight + 14)
@@ -342,44 +357,70 @@ Item {
                     slider.value: root.out ? Math.max(root.owner.offPosition, root.out.levels[output.index]) : root.owner.offPosition
                     onMoved: function(v) { mixer.setOutput(output.index, v <= root.owner.offPosition ? root.out.min : v) }
                 }
-                Caption {
+                Item {
                     width: parent.width
-                    elide: Text.ElideRight
-                    text: "CADA UNO POR SEPARADO"
+                    height: advancedPill.height
+                    Caption {
+                        anchors.left: parent.left
+                        anchors.right: advancedPill.left
+                        anchors.rightMargin: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        elide: Text.ElideRight
+                        text: "QUÉ SUENA AQUÍ"
+                    }
+                    Pill {
+                        id: advancedPill
+                        objectName: "outputAdvanced"
+                        anchors.right: parent.right
+                        height: 20
+                        label: (output.advanced ? "▾" : "▸") + " Avanzado"
+                        tip: output.advanced ? "Ocultar los volúmenes por separado"
+                                             : "Un volumen para cada entrada y para las apps, solo en esta salida"
+                        onClicked: output.advanced = !output.advanced
+                    }
                 }
-                // What each source adds to this output: its button turns it
-                // on and off, and its slider says how loud.
+                Row {
+                    id: routeRow
+                    visible: !output.advanced
+                    width: parent.width
+                    spacing: 5
+                    Repeater {
+                        model: 5
+                        RoutePill {
+                            required property int index
+                            objectName: "route"
+                            source: index
+                            out: output.index
+                            width: Math.min(48, (routeRow.width - 4 * routeRow.spacing) / 5)
+                        }
+                    }
+                }
+                // The same buttons, each with how loud it sounds here.
                 Column {
                     id: levels
+                    visible: output.advanced
                     width: parent.width
                     spacing: root.levelGap
                     Repeater {
-                        model: ["IN 1", "IN 2", "IN 3", "IN 4", "APPS"]
+                        model: 5
                         Row {
                             id: route
-                            required property var modelData
                             required property int index
                             readonly property var src: root.routes.sources[index]
                             readonly property var st: root.known ? root.routes.stateOf(src, output.index) : null
                             readonly property bool on: !!st && !st.muted
-                            readonly property bool waiting: root.known && root.routes.isPending(src, output.index)
                             width: levels.width
                             height: root.levelHeight
                             spacing: 8
                             function setLevel(v) { root.routes.write(src, v, on ? st.pan : 0, output.index) }
-                            Pill {
+                            RoutePill {
                                 id: routePill
-                                objectName: "route"
+                                objectName: "levelRoute"
+                                source: route.index
+                                out: output.index
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 48
                                 height: 20
-                                label: route.modelData
-                                onColor: output.tint
-                                on: route.on
-                                waiting: route.waiting
-                                enabled: root.known && !root.owner.hw.busy
-                                tip: (on ? "Dejar de oír " : "Oír ") + route.modelData + " en esta salida. Se envía con «Aplicar»"
-                                onClicked: root.routes.toggleMute(route.src, output.index)
                             }
                             PixelSlider {
                                 id: routeSlider

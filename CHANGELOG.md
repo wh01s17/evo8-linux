@@ -10,9 +10,9 @@ Cómo publicar una versión: [`PUBLISH.md`](https://github.com/wh01s17/evo8-linu
 
 ### Agregado
 
-- En el diagrama de ENTRADAS Y SALIDAS, cada entrada y las apps tienen su propio
-  volumen en cada salida: por ejemplo, la guitarra más fuerte en Audífonos 1 que
-  en Audífonos 2. Antes solo se podía en *Mezcla fina*. Se envían con *Aplicar a
+- En el diagrama de ENTRADAS Y SALIDAS, *Avanzado* abre en cada salida un
+  volumen para cada entrada y para las apps: por ejemplo, la guitarra más fuerte
+  en Audífonos 1 que en Audífonos 2. Antes solo se podía en *Mezcla fina*. Se envían con *Aplicar a
   la EVO*, como los demás cambios de la mezcla interna.
 
 ## [0.9.1] - 2026-12-29
