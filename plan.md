@@ -207,7 +207,8 @@ mezcla.suma = filter-chain: compL/compR (delay) ─► mix (Gain 1-4) ─► "Me
   encendido, ganancias 1-2, COMP con OÍR/SINC/Calibrar, `AppShare.qml` para
   mandar apps a Compartido, MEZCLA con su monitor), ENTRADAS Y SALIDAS
   (`HardwarePage.qml`, antes EVO 8: vista Diagrama (`IoDiagram.qml`) con
-  entradas, salidas y un cable por fuente que suena en cada una; vista Mezcla
+  entradas, salidas con un nivel por fuente (celdas de la mezcla interna, en
+  espera hasta «Aplicar») y un cable por fuente que suena en cada una; vista Mezcla
   fina con la mezcla interna y Avanzado), OTROS DISPOSITIVOS
   (`DevicesPage.qml`, `devices.py`), ACERCA DE.
   `--mezcla` / `--evo` / `--otros` abren en esas pestañas.

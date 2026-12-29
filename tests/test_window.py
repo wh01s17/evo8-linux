@@ -313,6 +313,54 @@ class MixerWindow(unittest.TestCase):
             assert mixer.hardware["pending"] == {"4,2": -128, "5,3": -128}, mixer.hardware["pending"]
             """)
 
+    def test_each_source_has_its_own_level_in_each_output(self):
+        self.run_window("""
+            from PySide6.QtCore import QPointF
+            from PySide6.QtTest import QTest
+
+            def items(item):
+                yield item
+                for child in item.childItems():
+                    yield from items(child)
+
+            def named(root, name):
+                return [i for i in items(root) if i.objectName() == name]
+
+            mix = [[0.0] * 4 for _ in range(4)] + [[0.0, -128.0] * 2, [-128.0, 0.0] * 2] * 3
+            mixer._hw_set(mix=mix, phantom=[False] * 4, mute=[False] * 4)
+            window.setProperty("page", 2)
+            QTest.qWait(100)
+            pending = lambda: mixer.hardware["pending"]
+            outputs = named(window.contentItem(), "evoOutput")
+            first, second = (named(o, "routeLevel") for o in outputs)
+            assert len(first) == len(second) == 5
+
+            second[0].moved.emit(-12)
+            assert pending() == {"0,2": -12, "0,3": -12}, pending()
+            assert [s.property("value") for s in second] == [-12, 0, 0, 0, 0]
+            assert all(s.property("value") == 0 for s in first)
+            second[4].moved.emit(-6)                    # stereo: each side on its own
+            assert pending() == {"0,2": -12, "0,3": -12, "4,2": -6, "5,3": -6}, pending()
+
+            named(outputs[1], "route")[0].clicked.emit()        # off, and back where it was
+            assert second[0].property("value") == second[0].property("minimum")
+            named(outputs[1], "route")[0].clicked.emit()
+            assert second[0].property("value") == -12
+            second[0].moved.emit(second[0].property("minimum"))         # all the way down is off
+            assert pending()["0,2"] == pending()["0,3"] == -128
+            assert not named(outputs[1], "route")[0].property("on")
+
+            for width, height in ((720, 520), (1000, 640), (1640, 640)):
+                window.resize(width, height)
+                QTest.qWait(80)
+                for card in outputs:                    # nothing sticks out of its card
+                    for name in ("outputMute", "outputLevel", "route", "routeLevel"):
+                        for i in named(card, name):
+                            a, b = (i.mapToItem(card, QPointF(*c)) for c in ((0, 0), (i.width(), i.height())))
+                            assert a.x() >= 0 and a.y() >= 0, (width, name, a)
+                            assert b.x() <= card.width() and b.y() <= card.height(), (width, name, b)
+            """)
+
     def test_the_pc_tab_shows_one_overall_volume_for_the_evo(self):
         # Its six channels are what the PC sends, not the physical outputs.
         self.run_window("""

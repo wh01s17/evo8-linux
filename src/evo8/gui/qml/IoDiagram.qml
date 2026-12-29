@@ -5,7 +5,8 @@ import "format.js" as F
 
 // The EVO 8 as a diagram: what comes in on the left, what goes out on the
 // right, and through the box a cable for every source that sounds in an
-// output, in that output's colour. Each control sits on what it controls.
+// output, in that output's colour, up to the level it has there. Each control
+// sits on what it controls.
 // `owner` (HardwarePage) knows the staged flags; `routes` (its internal mix)
 // says and changes what sounds where.
 Item {
@@ -27,7 +28,9 @@ Item {
     readonly property real headerHeight: 24
     readonly property real gap: 6
     readonly property real sourceWidth: Math.max(270, Math.min(380, width * 0.31))
-    readonly property real outputWidth: Math.max(240, Math.min(340, width * 0.28))
+    readonly property real outputWidth: Math.max(270, Math.min(420, width * 0.33))
+    readonly property real levelHeight: 20
+    readonly property real levelGap: 3
     readonly property real sourceHeight: (height - headerHeight - 4 * gap) / 5
     readonly property real outputHeight: (height - headerHeight - 14) / 2
     readonly property real wireLeft: sourceWidth
@@ -95,7 +98,10 @@ Item {
             readonly property bool faded: (root.hoverSource >= 0 && root.hoverSource !== src)
                                        || (root.hoverOutput >= 0 && root.hoverOutput !== o)
             readonly property real y1: root.headerHeight + src * (root.sourceHeight + root.gap) + root.sourceHeight / 2 + (o ? 5 : -5)
-            readonly property real y2: root.headerHeight + o * (root.outputHeight + 14) + root.outputHeight / 2 + (src - 2) * 12
+            readonly property real y2: root.headerHeight + o * (root.outputHeight + 14) + levelY
+            // Where this source's level is in the output's card.
+            readonly property var card: outputCards.count > o ? outputCards.itemAt(o) : null
+            readonly property real levelY: (card ? card.levelsY : 0) + src * (root.levelHeight + root.levelGap) + root.levelHeight / 2
             visible: on || waiting
             opacity: faded ? 0.12 : !on ? 0.35 : root.silent(src, o) ? 0.3 : 1
             anchors.fill: parent
@@ -245,6 +251,7 @@ Item {
 
     // ---- what goes out ----
     Repeater {
+        id: outputCards
         model: 2
         Rectangle {
             id: output
@@ -252,6 +259,7 @@ Item {
             required property int index
             readonly property color tint: root.outColors[index]
             readonly property bool muted: !!root.out && root.out.muted[index]
+            readonly property real levelsY: controls.y + levels.y
             x: root.wireRight
             y: root.headerHeight + index * (root.outputHeight + 14)
             width: root.outputWidth
@@ -266,22 +274,32 @@ Item {
             }
 
             Column {
+                id: controls
                 anchors.verticalCenter: parent.verticalCenter
                 x: 14
                 width: parent.width - 28
-                spacing: 10
-                Row {
-                    spacing: 10
+                spacing: 7
+                Item {
+                    width: parent.width
+                    height: 30
                     Text {
+                        id: headphones
+                        anchors.verticalCenter: parent.verticalCenter
                         text: "󰋋"
                         color: output.tint
                         font.family: Theme.font
                         font.pixelSize: 26
                     }
                     Column {
+                        anchors.left: headphones.right
+                        anchors.leftMargin: 10
+                        anchors.right: outputMute.left
+                        anchors.rightMargin: 6
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 1
                         Text {
+                            width: parent.width
+                            elide: Text.ElideRight
                             text: "AUDÍFONOS " + (output.index + 1)
                             color: Theme.foreground
                             font.family: Theme.font
@@ -289,11 +307,25 @@ Item {
                             font.bold: true
                         }
                         Text {
-                            text: "y monitores en salidas " + (output.index ? "3-4" : "1-2")
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: "y salidas " + (output.index ? "3-4" : "1-2")
                             color: Theme.dim
                             font.family: Theme.font
                             font.pixelSize: Theme.caption
                         }
+                    }
+                    Pill {
+                        id: outputMute
+                        objectName: "outputMute"
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        label: "SILENCIO"
+                        onColor: Theme.urgent
+                        on: output.muted
+                        enabled: !!root.out
+                        tip: on ? "Devolverle su volumen" : "Silenciar esta salida"
+                        onClicked: mixer.toggleOutputMute(output.index)
                     }
                 }
                 Level {
@@ -310,37 +342,71 @@ Item {
                     slider.value: root.out ? Math.max(root.owner.offPosition, root.out.levels[output.index]) : root.owner.offPosition
                     onMoved: function(v) { mixer.setOutput(output.index, v <= root.owner.offPosition ? root.out.min : v) }
                 }
-                Pill {
-                    objectName: "outputMute"
-                    label: "SILENCIO"
-                    onColor: Theme.urgent
-                    on: output.muted
-                    enabled: !!root.out
-                    tip: on ? "Devolverle su volumen" : "Silenciar esta salida"
-                    onClicked: mixer.toggleOutputMute(output.index)
-                }
-                Column {
+                Caption {
                     width: parent.width
-                    spacing: 5
-                    Caption { text: "QUÉ SUENA AQUÍ" }
-                    Row {
-                        id: routeRow
-                        width: parent.width
-                        spacing: 5
-                        Repeater {
-                            model: ["IN 1", "IN 2", "IN 3", "IN 4", "APPS"]
+                    elide: Text.ElideRight
+                    text: "CADA UNO POR SEPARADO"
+                }
+                // What each source adds to this output: its button turns it
+                // on and off, and its slider says how loud.
+                Column {
+                    id: levels
+                    width: parent.width
+                    spacing: root.levelGap
+                    Repeater {
+                        model: ["IN 1", "IN 2", "IN 3", "IN 4", "APPS"]
+                        Row {
+                            id: route
+                            required property var modelData
+                            required property int index
+                            readonly property var src: root.routes.sources[index]
+                            readonly property var st: root.known ? root.routes.stateOf(src, output.index) : null
+                            readonly property bool on: !!st && !st.muted
+                            readonly property bool waiting: root.known && root.routes.isPending(src, output.index)
+                            width: levels.width
+                            height: root.levelHeight
+                            spacing: 8
+                            function setLevel(v) { root.routes.write(src, v, on ? st.pan : 0, output.index) }
                             Pill {
+                                id: routePill
                                 objectName: "route"
-                                required property var modelData
-                                required property int index
-                                width: Math.min(48, (routeRow.width - 4 * routeRow.spacing) / 5)
-                                label: modelData
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 48
+                                height: 20
+                                label: route.modelData
                                 onColor: output.tint
-                                on: root.known && root.sounds(index, output.index)
-                                waiting: root.known && root.routes.isPending(root.routes.sources[index], output.index)
+                                on: route.on
+                                waiting: route.waiting
                                 enabled: root.known && !root.owner.hw.busy
-                                tip: (on ? "Dejar de oír " : "Oír ") + modelData + " en esta salida. Se envía con «Aplicar»"
-                                onClicked: root.routes.toggleMute(root.routes.sources[index], output.index)
+                                tip: (on ? "Dejar de oír " : "Oír ") + route.modelData + " en esta salida. Se envía con «Aplicar»"
+                                onClicked: root.routes.toggleMute(route.src, output.index)
+                            }
+                            PixelSlider {
+                                id: routeSlider
+                                objectName: "routeLevel"
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - routePill.width - routeValue.width - 2 * parent.spacing
+                                enabled: root.known && !root.owner.hw.busy
+                                minimum: root.owner.offPosition
+                                maximum: 0
+                                step: 1
+                                standard: 0
+                                value: route.on ? Math.max(minimum, route.st.level) : minimum
+                                onMoved: function(v) { route.setLevel(v) }
+                                onRightClicked: root.routes.toggleMute(route.src, output.index)
+                            }
+                            ValueField {
+                                id: routeValue
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 62
+                                align: Text.AlignRight
+                                text: !route.st ? "—" : route.on ? Math.round(route.st.level) + " dB" : "apagado"
+                                active: routeSlider.enabled
+                                value: routeSlider.value
+                                minimum: routeSlider.minimum
+                                maximum: routeSlider.maximum
+                                step: routeSlider.step
+                                onChanged: function(v) { route.setLevel(v) }
                             }
                         }
                     }

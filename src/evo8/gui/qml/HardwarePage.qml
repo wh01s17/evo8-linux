@@ -94,7 +94,7 @@ ScrollView {
     }
 
     // Main area fills the visible window; "Avanzado" opens below it.
-    readonly property real mainHeight: Math.max(460, availableHeight - (view === 1 ? 48 : 0))
+    readonly property real mainHeight: Math.max(500, availableHeight - (view === 1 ? 48 : 0))
 
     Column {
         width: page.contentWidth
@@ -102,7 +102,7 @@ ScrollView {
 
         Item {
             width: parent.width
-            height: page.narrow ? side.implicitHeight + 16 + 480 : page.mainHeight
+            height: page.narrow ? side.implicitHeight + 16 + 510 : page.mainHeight
 
             // ---- left: actions and inputs ----
             Column {
@@ -113,7 +113,7 @@ ScrollView {
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
-                    text: "El preamp y el volumen de las salidas cambian al instante. Los 48 V, el silencio de las entradas y lo que suena en cada salida esperan a «Aplicar», que corta el audio un instante."
+                    text: "El preamp y el volumen de las salidas cambian al instante. Los 48 V, el silencio de las entradas y el volumen de cada una en cada salida esperan a «Aplicar», que corta el audio un instante."
                     color: Theme.dim
                     font.family: Theme.font
                     font.pixelSize: Theme.caption
