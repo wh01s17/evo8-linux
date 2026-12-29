@@ -56,21 +56,17 @@ def restart() -> dict:
     sink, listening = pw.default_sink(), monitor.is_on()
     outputs, preamps = _levels()
     try:
-        before = hw.read_all()
-    except Exception:           # it does not answer: that is what this is for
-        before = state.load().get("hw") or {}
-    usb.reset()
+        before, after = hw.restart(state.load().get("hw") or {})
+    except usb.UsbError:
+        raise
+    except Exception as e:      # reset, and still not answering
+        raise usb.UsbError(f"la EVO 8 no responde: {REPLUG}") from e
     if not _wait(_card_ready, RETURN_S):
         raise usb.UsbError(f"la EVO 8 no volvió: {REPLUG}")
     if outputs:                 # first of all: music may already be back
         for n, db in enumerate(outputs["levels"], start=1):
             alsa.set_output(n, db)
     alsa.restore_preamp(preamps)
-    mute = before.get("mute")
-    try:
-        after = hw.restore(before, dict(enumerate(map(bool, mute))) if mute else None)
-    except Exception as e:
-        raise usb.UsbError(f"la EVO 8 volvió, pero no responde: {REPLUG}") from e
     if listening:
         _wait(lambda: pw.default_sink() == sink and pw.sink_ports(), SINK_S)
         with contextlib.suppress(Exception):    # the monitor can be turned on by hand

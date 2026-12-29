@@ -22,6 +22,8 @@ import contextlib
 import struct
 import time
 
+from . import pw
+
 VENDOR_ID = 0x2708
 PRODUCT_ID = 0x0007          # EVO 8
 CONTROL_IFACE = 0
@@ -32,6 +34,11 @@ REQ_RANGE = 0x02
 TYPE_SET = 0x21              # class | interface, host to device
 TYPE_GET = 0xA1              # class | interface, device to host
 TIMEOUT_MS = 1000
+CARD_NAME = "Audient_EVO8"   # in the name PipeWire gives the card
+APPEAR_S = 4.0               # for a card that has just come back to be listed
+SETTLE_S = 0.2               # and for WirePlumber to be done with it
+VANISH_S = 3.0               # for one we took to be dropped
+GONE = (-4, -5)              # libusb's NO_DEVICE and NOT_FOUND
 
 
 class UsbError(RuntimeError):
@@ -55,22 +62,22 @@ def find_device():
     return dev
 
 
-def reset() -> None:
-    """USB port reset (no class request): the device starts over and the
-    kernel hands it back to snd-usb-audio."""
-    usb = _usb()
-    dev = find_device()
-    try:
-        dev.reset()
-    except usb.core.USBError as e:
-        # LIBUSB_ERROR_NOT_FOUND / NO_DEVICE: it did reset, and came back as a
-        # new device. The old card may still be there for an instant.
-        if e.backend_error_code not in (-5, -4):
-            raise UsbError(f"no se pudo reiniciar la EVO 8: {e}") from e
-        time.sleep(1.0)
-    finally:
-        with contextlib.suppress(Exception):
-            usb.util.dispose_resources(dev)
+def _wait_card(present: bool, timeout: float) -> bool:
+    """Wait until PipeWire shows the EVO's card, or no longer does.
+
+    WirePlumber (0.5.21, monitors/alsa.lua) never frees the name of a card that
+    leaves before it finished creating it. From then on, and until WirePlumber
+    restarts, the EVO is "...EVO8-00.2": without its saved profile (Pro Audio),
+    and its inputs under a name nobody looks for. So a card that has just come
+    back must be let in before it is taken away again."""
+    end = time.monotonic() + timeout
+    while True:
+        cards = pw.run("pactl", "list", "short", "cards")
+        if not cards or (CARD_NAME in cards) == present:    # no PipeWire: nobody to wait for
+            return True
+        if time.monotonic() >= end:
+            return False
+        time.sleep(0.05)
 
 
 class Session:
@@ -78,6 +85,21 @@ class Session:
 
     def __init__(self, dev):
         self.dev = dev
+        self.gone = False       # after a reset it came back as a new device
+
+    def reset(self) -> bool:
+        """USB port reset: the device starts over, with no class request
+        involved. False when it came back as a new device: this session is
+        then over, and the kernel has already given it to the driver."""
+        usb = _usb()
+        try:
+            self.dev.reset()
+            usb.util.claim_interface(self.dev, CONTROL_IFACE)
+        except usb.core.USBError as e:
+            if e.backend_error_code not in GONE:
+                raise UsbError(f"no se pudo reiniciar la EVO 8: {e}") from e
+            self.gone = True
+        return not self.gone
 
     def get(self, unit: int, selector: int, channel: int, length: int, request: int = REQ_CUR) -> bytes:
         data = self.dev.ctrl_transfer(TYPE_GET, request, (selector << 8) | (channel & 0xFF),
@@ -112,17 +134,21 @@ def session(settle: float = 0.0):
     All audio interfaces are detached: if only the control interface went, the
     driver would keep the old card half-alive on the streaming ones and refuse
     to create a new one on reattach. Reattaching interface 0 is enough for it
-    to claim the streaming interfaces again."""
+    to claim the streaming interfaces again. PipeWire has to follow
+    each step, see _wait_card()."""
     usb = _usb()
     dev = find_device()
+    _wait_card(True, APPEAR_S)
+    time.sleep(SETTLE_S)
     detached = []
+    held = Session(dev)
     try:
         for i in AUDIO_IFACES:
             if dev.is_kernel_driver_active(i):
                 dev.detach_kernel_driver(i)
                 detached.append(i)
         usb.util.claim_interface(dev, CONTROL_IFACE)
-        yield Session(dev)
+        yield held
     finally:
         with contextlib.suppress(Exception):
             usb.util.release_interface(dev, CONTROL_IFACE)
@@ -130,7 +156,8 @@ def session(settle: float = 0.0):
             usb.util.dispose_resources(dev)
         if settle:
             time.sleep(settle)
-        if detached:
+        if detached and not held.gone:
+            _wait_card(False, VANISH_S)
             # The driver claims the streaming interfaces itself when it binds
             # the control interface, so only that one is handed back.
             try:

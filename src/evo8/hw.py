@@ -133,25 +133,35 @@ def apply(changes: list[tuple[int, int, float]], loopback: str | None,
         if any(not 0 <= i < INPUTS for i in flags):
             raise HwError(f"entrada 1-{INPUTS}")
     with usb.session() as s:
-        for inp, on in (phantom or {}).items():
-            _set_flag(s, INPUT_PHANTOM, inp, on)
-        for inp, on in (mute or {}).items():
-            _set_flag(s, INPUT_MUTE, inp, on)
-        for inp, out, db in changes:
-            db = max(MIXER_OFF_DB, min(0.0, db))
-            s.set_s16(MIXER_UNIT, MIXER_SELECTOR, _mcn(inp, out), round(db * 256))
-        if loopback is not None:
-            for ch, src in zip(LOOPBACK_CHANNELS, LOOPBACK_SOURCES[loopback]):
-                s.set(ROUTE_UNIT, ROUTE_SELECTOR, ch, bytes([src]))
-        return _read(s)
+        return _write(s, changes, loopback, phantom, mute)
 
 
-def restore(saved: dict, mute: dict[int, bool] | None = None) -> dict:
+def _write(s, changes: list[tuple[int, int, float]], loopback: str | None,
+           phantom: dict[int, bool] | None = None, mute: dict[int, bool] | None = None) -> dict:
+    for inp, on in (phantom or {}).items():
+        _set_flag(s, INPUT_PHANTOM, inp, on)
+    for inp, on in (mute or {}).items():
+        _set_flag(s, INPUT_MUTE, inp, on)
+    for inp, out, db in changes:
+        db = max(MIXER_OFF_DB, min(0.0, db))
+        s.set_s16(MIXER_UNIT, MIXER_SELECTOR, _mcn(inp, out), round(db * 256))
+    if loopback is not None:
+        for ch, src in zip(LOOPBACK_CHANNELS, LOOPBACK_SOURCES[loopback]):
+            s.set(ROUTE_UNIT, ROUTE_SELECTOR, ch, bytes([src]))
+    return _read(s)
+
+
+def restore(saved: dict) -> dict:
     """Put back a saved {mix, loopback} (from state.json "hw") in one session,
     with the PC pairs' cross-feed always off (a saved matrix read from a fresh
-    EVO still has it), and the given input mutes. Phantom power is never restored: sending 48 V to
+    EVO still has it). Phantom power is never restored: sending 48 V to
     whatever is plugged in now is not safe to assume. Returns what the EVO
     then holds."""
+    changes, loopback = _saved_changes(saved)
+    return apply(changes, loopback)
+
+
+def _saved_changes(saved: dict) -> tuple[list[tuple[int, int, float]], str | None]:
     matrix = saved.get("mix")
     changes = []
     if isinstance(matrix, list) and len(matrix) == MIXER_INPUTS:
@@ -159,7 +169,24 @@ def restore(saved: dict, mute: dict[int, bool] | None = None) -> dict:
     cross = set(PC_CROSS_FEED)
     changes = [c for c in changes if c[:2] not in cross] + [(i, o, MIXER_OFF_DB) for i, o in PC_CROSS_FEED]
     loopback = saved.get("loopback") if saved.get("loopback") in LOOPBACK_SOURCES else None
-    return apply(changes, loopback, mute=mute)
+    return changes, loopback
+
+
+def restart(saved: dict) -> tuple[dict, dict]:
+    """Reset the EVO and put back what it held, or `saved` when it does not
+    answer. One session, so its card leaves and returns only once. Returns
+    (before, after)."""
+    with usb.session() as s:
+        try:
+            before = _read(s)
+        except Exception:       # hung: that is what restarting is for
+            before = saved
+        changes, loopback = _saved_changes(before)
+        flags = before.get("mute")
+        mute = dict(enumerate(map(bool, flags))) if flags else None
+        if s.reset():
+            return before, _write(s, changes, loopback, mute=mute)
+    return before, apply(changes, loopback, mute=mute)
 
 
 def saved_form(result: dict, read_at: str) -> dict:
